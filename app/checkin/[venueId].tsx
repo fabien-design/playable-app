@@ -8,8 +8,9 @@ import { answerQuestion, useCheckin } from "@/data/checkins";
 import { usePlayerLocation } from "@/data/location";
 import { useVenueView } from "@/data/venues";
 import { getPictogram, HOURS_QUESTION, type FieldKey, type ObservationValue } from "@/domain/catalog";
-import { POINTS } from "@/domain/points";
+import { DONATION, POINTS } from "@/domain/points";
 import { Button } from "@/ui/components/Button";
+import { ConfidenceBar } from "@/ui/components/ConfidenceBar";
 import { Icon } from "@/ui/components/Icon";
 import { colors, radius, space, type } from "@/ui/tokens";
 
@@ -22,7 +23,7 @@ function questionFor(field: FieldKey): Question {
 }
 
 export default function CheckinScreen() {
-  const { venueId, checkinId } = useLocalSearchParams<{ venueId: string; checkinId: string }>();
+  const { venueId, checkinId, before } = useLocalSearchParams<{ venueId: string; checkinId: string; before?: string }>();
   const insets = useSafeAreaInsets();
   const location = usePlayerLocation();
   const venue = useVenueView(venueId, location.origin);
@@ -103,8 +104,30 @@ export default function CheckinScreen() {
               Thanks! +{earned} points
             </Text>
             <Text style={styles.body}>This venue is now more reliable for the next player.</Text>
+            <View style={styles.barWrap}>
+              <ConfidenceBar
+                segments={venue.summary.segments}
+                lastConfirmedDaysAgo={venue.summary.lastConfirmedDaysAgo}
+                playerCount={venue.summary.playerCount}
+                fromSegments={before !== undefined ? Number(before) : undefined}
+              />
+            </View>
             {balance !== null ? <Text style={styles.muted}>Your balance: {balance} points</Text> : null}
-            <Button label="Done" onPress={() => router.back()} />
+            {balance !== null && balance >= DONATION.points ? (
+              <View style={styles.give}>
+                <Text style={styles.giveText}>You can now give ${DONATION.usd} to a partner charity.</Text>
+                <Button
+                  label={`Give $${DONATION.usd} →`}
+                  icon="heart"
+                  onPress={() => {
+                    router.back();
+                    router.push("/give");
+                  }}
+                  accessibilityLabel={`Go to Give to donate ${DONATION.usd} dollars`}
+                />
+              </View>
+            ) : null}
+            <Button label="Done" variant={balance !== null && balance >= DONATION.points ? "secondary" : "primary"} onPress={() => router.back()} />
           </View>
         )}
       </ScrollView>
@@ -141,6 +164,9 @@ const styles = StyleSheet.create({
   answerUnsureText: { color: colors.inkMuted },
   answerPts: { ...type.caption, color: colors.navy100 },
   end: { alignItems: "center", gap: space.md, paddingTop: space.xl },
+  barWrap: { alignSelf: "stretch" },
+  give: { alignSelf: "stretch", backgroundColor: colors.yesBg, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  giveText: { ...type.body, fontWeight: "600", color: colors.yesText, textAlign: "center" },
   thanks: { ...type.title, color: colors.ink, textAlign: "center" },
   body: { ...type.body, color: colors.ink, textAlign: "center" },
   muted: { ...type.small, color: colors.inkMuted },
