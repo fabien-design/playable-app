@@ -6,6 +6,7 @@ import { formatMiles, haversineMi, type LatLng } from "./distance";
 import { closesAt, formatTime, isOpenAt, isOpenAfter, type Schedule } from "./hours";
 import { searchDate, searchInstant, type SearchFilters } from "./search";
 import { nyParts } from "./time";
+import { HOURS_DOUBT_TEXT, hoursMayBeWrong } from "./venueText";
 
 export const DEFAULT_MAX_DISTANCE_MI = 6;
 const DAY_MS = 86_400_000;
@@ -106,7 +107,7 @@ function scoreVenue(v: RankableVenue, f: SearchFilters, ctx: RankContext): Score
       reasons.push({ text: v.schedule.kind === "always" ? "Open 24/7" : end !== null ? `Open till ${formatTime(end)}` : "Open", points: 8, prio: 2 });
     }
   }
-  if (v.summary.hours.state === "no") warnings.push("Hours reported wrong by players");
+  if (hoursMayBeWrong(v.summary.hours)) warnings.push(HOURS_DOUBT_TEXT);
 
   // ---- Score ----
   const distancePoints = 30 * Math.exp(-distanceMi / 2);

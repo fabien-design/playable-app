@@ -1,3 +1,5 @@
+import { computeStatus } from "../confidence";
+import { hoursMayBeWrong } from "../venueText";
 import { correctionObservations, latestOutdated, outdatedLabel, validateCorrection } from "../corrections";
 
 const NOW = new Date("2026-11-10T14:00:00Z");
@@ -32,5 +34,19 @@ describe("Reported out of date", () => {
     expect(latestOutdated([{ kind: "outdated" as const, createdAt: ago(120) }], NOW)).toBeNull();
     expect(outdatedLabel(2)).toBe("Reported out of date by a player · 2 days ago");
     expect(outdatedLabel(0)).toBe("Reported out of date by a player · today");
+  });
+});
+
+describe("Wrong hours lowers the hours' accuracy", () => {
+  it("turns confirmed-looking estimated hours into 'may be wrong'", () => {
+    const est = [
+      { field: "hours" as const, value: "yes" as const, source: "osm" as const, observedAt: ago(10) },
+      { field: "hours" as const, value: "yes" as const, source: "city" as const, observedAt: ago(20) },
+    ];
+    const before = computeStatus(est, NOW);
+    expect(hoursMayBeWrong(before)).toBe(false);
+    const after = computeStatus([...est, { field: "hours" as const, value: "no" as const, source: "correction" as const, observedAt: NOW.toISOString() }], NOW);
+    expect(after.confidence).toBeLessThan(before.confidence);
+    expect(hoursMayBeWrong(after)).toBe(true);
   });
 });

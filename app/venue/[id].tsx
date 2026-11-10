@@ -6,11 +6,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { startCheckin } from "@/data/checkins";
 import { eventPrefill, REPORT_REASONS, useEventViews, useGroupViews } from "@/data/groups";
 import { useActivePlayer } from "@/data/hooks";
+import { useVenueCorrections } from "@/data/corrections";
 import { usePlayerLocation } from "@/data/location";
 import { useNow, useVenueView } from "@/data/venues";
 import { getSport, PICTOGRAM_KEYS, type PictogramKey } from "@/domain/catalog";
 import { hoursToday } from "@/domain/hours";
-import { accessPills } from "@/domain/venueText";
+import { latestOutdated, outdatedLabel } from "@/domain/corrections";
+import { accessPills, HOURS_DOUBT_TEXT, hoursMayBeWrong } from "@/domain/venueText";
 import { Button } from "@/ui/components/Button";
 import { ConfidenceBar } from "@/ui/components/ConfidenceBar";
 import { EventCard } from "@/ui/components/EventCard";
@@ -39,6 +41,7 @@ export default function VenueSheetScreen() {
   const venueGroups = useGroupViews(location.origin, player?.id ?? null, { venueId: id });
   const venueEvents = useEventViews(location.origin, { venueId: id });
   const actions = useGroupActions(player?.id ?? null);
+  const outdated = latestOutdated(useVenueCorrections(id), now);
 
   if (!venue) {
     return (
@@ -68,6 +71,13 @@ export default function VenueSheetScreen() {
             {venue.name}
           </Text>
 
+          {outdated ? (
+            <View style={styles.warnBanner} accessible accessibilityRole="alert" accessibilityLabel={outdatedLabel(outdated.daysAgo)}>
+              <Icon name="alert-outline" size={18} color={colors.partialText} />
+              <Text style={styles.warnText}>{outdatedLabel(outdated.daysAgo)}</Text>
+            </View>
+          ) : null}
+
           <View style={styles.pills}>
             {venue.sports.map((k) => (
               <Pill key={k} label={getSport(k).label} />
@@ -79,7 +89,7 @@ export default function VenueSheetScreen() {
           </View>
 
           <View style={styles.facts}>
-            <Fact label="Hours" value={hoursToday(venue.schedule, now)} />
+            <Fact label="Hours" value={hoursToday(venue.schedule, now)} warning={hoursMayBeWrong(venue.summary.hours) ? HOURS_DOUBT_TEXT : undefined} />
             <Fact label="Surface" value={venue.surfaceLabel ?? "Not known"} />
             {venue.sportFact ? <Fact label={venue.sportFact.label} value={venue.sportFact.value} last /> : null}
           </View>
@@ -195,11 +205,21 @@ export default function VenueSheetScreen() {
   );
 }
 
-function Fact({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
+function Fact({ label, value, last = false, warning }: { label: string; value: string; last?: boolean; warning?: string }) {
   return (
-    <View style={[styles.fact, !last && styles.factDivider]} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View
+      style={[styles.fact, !last && styles.factDivider]}
+      accessible
+      accessibilityLabel={`${label}: ${value}${warning ? `. ${warning}` : ""}`}
+    >
       <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue}>{value}</Text>
+      {warning ? (
+        <View style={styles.factWarn}>
+          <Icon name="alert-outline" size={14} color={colors.partialText} />
+          <Text style={styles.factWarnText}>{warning}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -238,6 +258,10 @@ const styles = StyleSheet.create({
   factDivider: { borderRightWidth: 1, borderColor: colors.line },
   factLabel: { ...type.label, color: colors.inkMuted },
   factValue: { ...type.body, fontWeight: "600", color: colors.ink },
+  factWarn: { flexDirection: "row", alignItems: "center", gap: 4 },
+  factWarnText: { ...type.caption, fontWeight: "600", color: colors.partialText },
+  warnBanner: { flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: colors.partialBg, borderRadius: radius.md, padding: space.md },
+  warnText: { ...type.small, fontWeight: "600", color: colors.partialText, flex: 1 },
   sectionHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   h2: { ...type.h2, color: colors.ink },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: space.lg },
