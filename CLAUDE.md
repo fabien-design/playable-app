@@ -16,7 +16,7 @@ Playable is a mobile app (iOS + Android) for the *Terrains pour tous* project: a
 - **Expo** (latest SDK) + **Expo Router** (file-based routes) + **TypeScript** (strict). See ADR-0001.
 - **Maps**: `react-native-maps`: Google Maps on Android, Apple Maps on iOS, tilted camera with 3D buildings. See ADR-0002.
 - **Database**: SQLite on the device via `expo-sqlite` + **Drizzle ORM** (`drizzle-orm/expo-sqlite`, migrations with `drizzle-kit`, live queries with `useLiveQuery`). No backend. See ADR-0003.
-- **AI search**: Mistral chat completions called from the app, with a rule-based parser as fallback. See ADR-0004.
+- **AI search**: Google Gemini (`generateContent`) called from the app, with a rule-based parser as fallback. See ADR-0006 (it supersedes ADR-0004, Mistral).
 - UI: React Native core components + `react-native-reanimated` + `react-native-gesture-handler` + `@gorhom/bottom-sheet`, icons from `@expo/vector-icons` (MaterialCommunityIcons), `expo-location`, `expo-linking` (Directions), `zod` (validating AI output).
 - Tests: `jest-expo` + `@testing-library/react-native`, mandatory for everything in `src/domain/`.
 
@@ -27,7 +27,7 @@ Install native-ish packages with `npx expo install <pkg>` (it picks versions mat
 - **Expo Go compatible only.** Don't add a library that needs custom native code (no MapLibre, no `@rnmapbox/maps`, no Firebase native modules). If something truly needs it, stop and ask.
 - **Never use a Google Maps Map ID** (`googleMapId`): it is billed. Style the Android map with the local JSON in `src/ui/mapStyle.ts` (`customMapStyle`), which is free.
 - **"Unverified" is never shown or filtered as accessible.** A Yes that no Player confirmed recently is shown as estimated. Any code path that could display or rank an Unverified pictogram as accessible is a bug.
-- **No secrets in git.** The Mistral key lives in `.env` (`EXPO_PUBLIC_MISTRAL_API_KEY`). `.env` is git-ignored; `.env.example` is committed.
+- **No secrets in git.** The Gemini key lives in `.env` (`EXPO_PUBLIC_GEMINI_API_KEY`). `.env` is git-ignored; `.env.example` is committed.
 - **Never send personal data to the AI.** Only the search sentence.
 - **US conventions in the UI**: English only, miles, 12-hour clock ("6:00 PM"), dates and "today" computed in `America/New_York`, whatever the phone's timezone.
 - **Accessibility of the app itself**: every pictogram and state has an icon **and** a text label (never color alone); every touchable has an `accessibilityLabel`; touch targets ≥ 44 pt; support Dynamic Type (no fixed heights on text containers).
@@ -49,7 +49,7 @@ app/                      Expo Router routes
   group/new.tsx           modal: Start a group
 src/
   domain/                 pure TypeScript, no React, no DB: confidence, ranking, queryParser, hours, points, distance
-  ai/                     mistral.ts (client + prompt), searchFilters.ts (zod schema)
+  ai/                     gemini.ts (client), prompt.ts, searchFilters.ts (zod schema)
   db/                     schema.ts, client.ts, migrations/, seed/
   data/                   repositories + hooks used by screens
   ui/                     tokens.ts, mapStyle.ts, components/ (Pictogram, StatePill, Chip, Button, Card, ConfidenceBar, VenuePin…)

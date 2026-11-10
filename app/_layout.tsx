@@ -13,6 +13,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="venue/[id]" />
           <Stack.Screen name="dev/components" options={{ headerShown: true, title: "Components (dev)" }} />
+          <Stack.Screen name="dev/ai-log" options={{ headerShown: true, title: "AI log (dev)" }} />
         </Stack>
       </DatabaseProvider>
     </GestureHandlerRootView>
