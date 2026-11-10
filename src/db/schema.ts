@@ -4,10 +4,12 @@ import { sql } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import type { FieldKey, ObservationValue, PictogramKey, SportKey } from "@/domain/catalog";
+import type { ObservationSource } from "@/domain/confidence";
+import type { AccessType } from "@/domain/venueText";
 
-export type AccessType = "public" | "booking" | "members";
+export type { AccessType };
 export type Illustration = "basketball_court" | "tennis_court" | "field" | "track" | "pool" | "gym";
-export type ObservationSource = "player" | "manager" | "osm" | "city" | "demo" | "correction";
+export type { ObservationSource };
 export type CorrectionKind = "hours" | "accessibility" | "outdated";
 export type GroupLevel = "all" | "beginner" | "level1" | "level2" | "level3";
 export type MemberStatus = "going" | "waitlist";

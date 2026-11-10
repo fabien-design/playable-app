@@ -11,7 +11,7 @@ describe("Pictogram", () => {
 
   it("never reads an Unverified pictogram as accessible", async () => {
     await render(<Pictogram pictogram="toilets" state="unverified" estimated />);
-    expect(screen.getByLabelText("Accessible restroom: Unverified")).toBeTruthy();
+    expect(screen.getByLabelText("Accessible restroom: Not verified")).toBeTruthy();
   });
 
   it("reads an unconfirmed Yes as estimated", async () => {

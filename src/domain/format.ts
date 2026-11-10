@@ -15,3 +15,8 @@ export function pictogramStateText(state: PictogramState, opts: { estimated?: bo
   if (state === "yes" && opts.estimated) return "Yes (estimated)";
   return PICTOGRAM_STATE_LABELS[state];
 }
+
+/** What screen readers say for a Pictogram state: Unverified is read "Not verified". */
+export function pictogramStateSpoken(state: PictogramState, opts: { estimated?: boolean } = {}): string {
+  return state === "unverified" ? "Not verified" : pictogramStateText(state, opts);
+}
