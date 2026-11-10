@@ -1,5 +1,30 @@
+import { Link } from "expo-router";
+import { StyleSheet, Text } from "react-native";
+
+import { useActivePlayer, useDemoCounts } from "@/data/hooks";
 import { ScreenPlaceholder } from "@/ui/components/ScreenPlaceholder";
+import { colors, minTouch, type } from "@/ui/tokens";
 
 export default function ProfileScreen() {
-  return <ScreenPlaceholder title="Profile" subtitle="Coming in Slice 6" />;
+  const player = useActivePlayer();
+  const counts = useDemoCounts();
+
+  return (
+    <ScreenPlaceholder title="Profile" subtitle="Coming in Slice 6">
+      {/* Temporary debug line (Slice 0): proves the seed is in the database. */}
+      <Text style={styles.debug} accessibilityLabel="Demo database contents">
+        {`${counts.venues} venues · ${counts.groups} groups · ${player?.name ?? "…"} · ${player?.points ?? 0} points`}
+      </Text>
+      {__DEV__ ? (
+        <Link href="/dev/components" style={styles.link} accessibilityRole="link" accessibilityLabel="Open the dev components screen">
+          Dev: components screen
+        </Link>
+      ) : null}
+    </ScreenPlaceholder>
+  );
 }
+
+const styles = StyleSheet.create({
+  debug: { ...type.body, color: colors.ink, marginTop: 8 },
+  link: { ...type.body, color: colors.navy700, fontWeight: "600", minHeight: minTouch, paddingVertical: 11 },
+});
