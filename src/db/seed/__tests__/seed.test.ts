@@ -1,7 +1,8 @@
 import { PICTOGRAM_KEYS, type FieldKey } from "@/domain/catalog";
+import { computeStatus } from "@/domain/confidence";
 import { nyParts } from "@/domain/time";
 
-import type { NewObservation, ObservationSource } from "../../schema";
+import type { NewObservation } from "../../schema";
 import { buildSeed } from "../data";
 import { PROFILES, PROFILE_STATE, type ProfileName } from "../observations";
 
@@ -9,35 +10,9 @@ import { PROFILES, PROFILE_STATE, type ProfileName } from "../observations";
 const NOW = new Date("2026-11-10T14:00:00Z");
 const seed = buildSeed(NOW);
 
-// Test-only copy of the Confidence rule of docs/DATA.md (the real one lands with its slice).
-const SOURCE_WEIGHT: Record<ObservationSource, number> = {
-  manager: 1.2,
-  player: 1.0,
-  city: 0.9,
-  osm: 0.6,
-  demo: 0.6,
-  correction: 1.0,
-};
-function stateOf(obs: NewObservation[], now = NOW) {
-  const byValue = new Map<string, number>();
-  let total = 0;
-  for (const o of obs) {
-    const age = (now.getTime() - new Date(o.observedAt).getTime()) / 86_400_000;
-    const w = SOURCE_WEIGHT[o.source] * 0.5 ** (age / 90);
-    byValue.set(o.value, (byValue.get(o.value) ?? 0) + w);
-    total += w;
-  }
-  if (total === 0) return { state: "unverified", verified: false };
-  const [top, topW] = [...byValue.entries()].sort((a, b) => b[1] - a[1])[0];
-  const confidence = (topW / total) * (1 - Math.exp(-total));
-  if (confidence < 0.45) return { state: "unverified", verified: false };
-  const verified = obs.some(
-    (o) =>
-      o.value === top &&
-      (o.source === "player" || o.source === "manager") &&
-      (now.getTime() - new Date(o.observedAt).getTime()) / 86_400_000 <= 180,
-  );
-  return { state: top, verified };
+function stateOf(obs: NewObservation[]) {
+  const s = computeStatus(obs, NOW);
+  return { state: s.state, verified: s.verified };
 }
 const obsFor = (venueId: string, field: FieldKey) =>
   seed.observations.filter((o) => o.venueId === venueId && o.field === field);

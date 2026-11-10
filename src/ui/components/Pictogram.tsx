@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 import { getPictogram, type PictogramKey, type PictogramState } from "@/domain/catalog";
-import { pictogramStateText } from "@/domain/format";
+import { pictogramStateSpoken } from "@/domain/format";
 
 import { stateStyle } from "../stateStyle";
 import { colors, minTouch, space, type } from "../tokens";
@@ -34,7 +34,7 @@ export function Pictogram({ pictogram, state, estimated = false, size = "lg", on
   const d = dims[size];
   const isEstimated = state === "yes" && estimated;
   const dashed = state === "unverified" || isEstimated;
-  const stateText = pictogramStateText(state, { estimated: isEstimated });
+  const stateText = pictogramStateSpoken(state, { estimated: isEstimated });
   const r = (d.circle - STROKE) / 2;
   const slop = Math.max(0, Math.ceil((minTouch - d.circle) / 2));
   const badgeOuter = d.badge + BADGE_RING * 2;

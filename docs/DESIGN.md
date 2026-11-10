@@ -79,7 +79,7 @@ Sports: basketball `basketball`, tennis `tennis`, pickleball `table-tennis`, soc
 ## Map
 
 - `react-native-maps` with `PROVIDER_GOOGLE` on Android and the default (Apple Maps) on iOS.
-- Initial camera: center on the Player or downtown Boston (42.3601, -71.0589), `pitch: 50`, `heading: 0`, zoom 15 (Google) / altitude 1200 m (Apple). `showsBuildings`, `showsUserLocation`, `pitchEnabled`, `rotateEnabled`.
+- Initial camera: center on the Player, or downtown Boston (42.3601, -71.0589) when location is refused or the Player is more than 40 mi away (e.g. the emulator default in California); distances are then measured from downtown Boston too, `pitch: 50`, `heading: 0`, zoom 15 (Google) / altitude 1200 m (Apple). `showsBuildings`, `showsUserLocation`, `pitchEnabled`, `rotateEnabled`.
 - Android: `customMapStyle` from `src/ui/mapStyle.ts`: light grey-blue land `#E9EEF3`, white roads, water `#B9D8ED`, parks `#DCEBDD`, POI labels hidden, transit hidden. Never a Map ID (ADR-0002).
 - Animate to a pin on tap (`animateCamera`, keep the pitch).
 

@@ -36,7 +36,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Playable uses your location to show Venues near you and how far they are."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

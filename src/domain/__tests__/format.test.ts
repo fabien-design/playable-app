@@ -1,4 +1,4 @@
-import { confirmationText, pictogramStateText } from "../format";
+import { confirmationText, pictogramStateSpoken, pictogramStateText } from "../format";
 
 describe("confirmationText", () => {
   it("says Not confirmed yet without confirmations", () => {
@@ -21,5 +21,13 @@ describe("pictogramStateText", () => {
     expect(pictogramStateText("no")).toBe("No");
     expect(pictogramStateText("unverified")).toBe("Unverified");
     expect(pictogramStateText("unverified", { estimated: true })).toBe("Unverified");
+  });
+});
+
+describe("pictogramStateSpoken", () => {
+  it('reads Unverified as "Not verified"', () => {
+    expect(pictogramStateSpoken("unverified")).toBe("Not verified");
+    expect(pictogramStateSpoken("yes", { estimated: true })).toBe("Yes (estimated)");
+    expect(pictogramStateSpoken("partial")).toBe("Partial");
   });
 });
