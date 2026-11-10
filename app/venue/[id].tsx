@@ -55,7 +55,7 @@ export default function VenueSheetScreen() {
     if (!player) return;
     const r = startCheckin(player.id, venue.id);
     if (!r.ok) Alert.alert("Already checked in", r.error);
-    else router.push({ pathname: "/checkin/[venueId]", params: { venueId: venue.id, checkinId: r.checkinId } });
+    else router.push({ pathname: "/checkin/[venueId]", params: { venueId: venue.id, checkinId: r.checkinId, before: String(venue.summary.segments) } });
   };
 
   return (
