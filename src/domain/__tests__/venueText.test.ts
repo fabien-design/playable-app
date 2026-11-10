@@ -1,5 +1,5 @@
 import { computeStatus } from "../confidence";
-import { accessPills, cardPictograms, directionsUrl, factShort, statusSourceText, venueSubtitle } from "../venueText";
+import { accessPills, cardPictograms, directionsUrl, factShort, groupButtonLabel, statusSourceText, venueSubtitle } from "../venueText";
 
 const NOW = new Date("2026-11-10T14:00:00Z");
 const ago = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
@@ -59,5 +59,13 @@ describe("directionsUrl", () => {
     expect(directionsUrl("android", dest)).toBe("google.navigation:q=42.3612,-71.067");
     expect(directionsUrl("android-fallback", dest)).toBe("geo:42.3612,-71.067?q=42.3612,-71.067(Riverside%20Park%20Courts)");
     expect(directionsUrl("web", dest)).toBe("https://www.google.com/maps/dir/?api=1&destination=42.3612,-71.067");
+  });
+});
+
+describe("groupButtonLabel", () => {
+  it('says "Join · 6 PM pick-up" for a pick-up Group today, in New York time', () => {
+    expect(groupButtonLabel({ title: "Pick-up basketball", startsAt: "2026-11-10T23:00:00.000Z" })).toBe("Join · 6 PM pick-up");
+    expect(groupButtonLabel({ title: "Doubles tennis", startsAt: "2026-11-10T23:30:00.000Z" })).toBe("Join · 6:30 PM");
+    expect(groupButtonLabel(null)).toBe("Start a group");
   });
 });

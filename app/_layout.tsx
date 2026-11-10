@@ -11,6 +11,7 @@ export default function RootLayout() {
       <DatabaseProvider>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="venue/[id]" />
           <Stack.Screen name="dev/components" options={{ headerShown: true, title: "Components (dev)" }} />
         </Stack>
       </DatabaseProvider>

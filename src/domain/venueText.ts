@@ -2,6 +2,8 @@
 import { getSport, type PictogramKey, type SportKey } from "./catalog";
 import type { FieldStatus } from "./confidence";
 import { formatMiles } from "./distance";
+import { formatTime } from "./hours";
+import { nyParts } from "./time";
 
 export type AccessType = "public" | "booking" | "members";
 type SportFact = { label: string; value: string } | null | undefined;
@@ -79,4 +81,12 @@ export function directionsUrl(target: DirectionsTarget, dest: { lat: number; lng
     case "web":
       return `https://www.google.com/maps/dir/?api=1&destination=${ll}`;
   }
+}
+
+/** Venue card button: "Join · 6 PM pick-up" when a Group is on today, else "Start a group". */
+export function groupButtonLabel(group: { title: string; startsAt: string } | null): string {
+  if (!group) return "Start a group";
+  const p = nyParts(new Date(group.startsAt));
+  const time = formatTime(p.hour * 60 + p.minute);
+  return /^pick-up/i.test(group.title) ? `Join · ${time} pick-up` : `Join · ${time}`;
 }
