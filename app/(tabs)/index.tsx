@@ -8,11 +8,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useActivePlayer } from "@/data/hooks";
 import { usePlayerLocation } from "@/data/location";
 import { EXAMPLE_SEARCHES, parseSearch, type ParsedSearch } from "@/data/search";
-import { useTodayGroup, useUpcomingGroupsByVenue, useVenueViews, type VenueView } from "@/data/venues";
+import { useGroupViews } from "@/data/groups";
+import { useUpcomingGroupsByVenue, useVenueViews, type VenueView } from "@/data/venues";
 import { getSport } from "@/domain/catalog";
 import type { LatLng } from "@/domain/distance";
 import { rankVenues, type RankedResult } from "@/domain/ranking";
 import { filtersToChips, hasAnyFilter, resolveOrigin, type SearchFilters } from "@/domain/search";
+import { inTab } from "@/domain/groups";
 import { groupButtonLabel } from "@/domain/venueText";
 import { Chip } from "@/ui/components/Chip";
 import { Icon } from "@/ui/components/Icon";
@@ -23,6 +25,7 @@ import { VenuePin } from "@/ui/components/VenuePin";
 import { mapStyle } from "@/ui/mapStyle";
 import { openDirections } from "@/ui/openDirections";
 import { colors, minTouch, radius, shadow, space, type } from "@/ui/tokens";
+import { useGroupActions } from "@/ui/useGroupActions";
 
 type ChipKey = "basketball" | "accessible" | "lit" | "openNow";
 
@@ -88,7 +91,16 @@ export default function MapScreen() {
 
   const shown = search ? venues : venues.filter((v) => passesQuick(v, quick));
   const selected = selectedId ? (venueById.get(selectedId) ?? null) : null;
-  const todayGroup = useTodayGroup(selectedId);
+  const venueGroups = useGroupViews(location.origin, player?.id ?? null, { venueId: selectedId ?? "" });
+  const todayGroup = venueGroups.find((g) => inTab(g, "today", new Date())) ?? null;
+  const actions = useGroupActions(player?.id ?? null);
+  const onCardGroup = (v: VenueView) => {
+    if (!todayGroup || todayGroup.button === "closed") {
+      if (v.accessType === "members") Alert.alert("Members only", "Groups can only be started at public or bookable Venues.");
+      else actions.startGroupAt(v.id);
+    } else if (todayGroup.button === "join" || todayGroup.button === "waitlist") actions.join(todayGroup);
+    else router.push({ pathname: "/venue/[id]", params: { id: v.id } });
+  };
 
   // Once the Player's position is known (and in the Boston area), fly there.
   useEffect(() => {
@@ -324,10 +336,10 @@ export default function MapScreen() {
             <VenueCard
               venue={selected}
               needs={player?.needs ?? []}
-              groupLabel={groupButtonLabel(todayGroup)}
+              groupLabel={groupButtonLabel(todayGroup, todayGroup?.button)}
               onOpen={() => router.push({ pathname: "/venue/[id]", params: { id: selected.id } })}
               onDirections={() => openDirections(selected)}
-              onGroup={() => Alert.alert("Groups", "Joining and starting Groups arrive in a later version of the demo.")}
+              onGroup={() => onCardGroup(selected)}
             />
           ) : null}
         </BottomSheetView>
