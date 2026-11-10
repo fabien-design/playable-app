@@ -66,6 +66,10 @@ _Avoid_: I'm going (as a separate action), attending, RSVP
 The ordered list of Players waiting for a place in a full Group; the first one gets the next freed place.
 _Avoid_: Queue, reserve
 
+**Group report**:
+A Player's report that a Group is unsafe, not at a public Venue or fake, kept for a moderator; it is about people, unlike a Correction, which is about a Venue's facts.
+_Avoid_: Flag, complaint, Correction
+
 **Event**:
 An activity published outside the app by an organization (a clinic, an open session, a group run), found and read by the AI, shown with its source link and the date it was found; Players sign up with the organization, not in the app.
 _Avoid_: Group (a Group is created in the app), activity, listing
