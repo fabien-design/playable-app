@@ -26,6 +26,14 @@ function Entry({ e }: { e: LogEntry }) {
       </Text>
       <Text style={[styles.title, isError && { color: colors.noText }]}>{title}</Text>
       <Text style={styles.sentence}>“{e.sentence}”</Text>
+      {e.kind === "ai-call" && e.modelsTried && e.modelsTried.length > 1 ? (
+        <Text style={styles.mono}>tried: {e.modelsTried.join(" → ")}</Text>
+      ) : null}
+      {e.kind === "ai-call" && (e.redacted || e.truncated) ? (
+        <Text style={styles.mono}>
+          {[e.redacted ? "personal data removed before sending" : null, e.truncated ? "cut to 200 characters" : null].filter(Boolean).join(" · ")}
+        </Text>
+      ) : null}
       {e.kind === "ai-call" && e.error ? <Text style={styles.mono}>error: {e.error}</Text> : null}
       {e.kind === "ai-call" && e.rawAnswer ? <Text style={styles.mono}>raw: {e.rawAnswer}</Text> : null}
       {e.filters ? <Text style={styles.mono}>filters: {JSON.stringify(e.filters)}</Text> : null}

@@ -1,22 +1,29 @@
 // Google Gemini generateContent, called from the app (ADR-0006, demo only).
-// Only the search sentence is sent: never a name, location, profile or any other personal data.
+// Only the search sentence is sent, capped and scrubbed of personal data (src/domain/redact.ts).
+import { prepareForAi } from "@/domain/redact";
 import type { SearchFilters } from "@/domain/search";
 
 import { logAi } from "./log";
 import { SYSTEM_PROMPT } from "./prompt";
 import { parseFilters } from "./searchFilters";
 
-/** Has a free tier in the Gemini API. Override with EXPO_PUBLIC_GEMINI_MODEL if Google retires it. */
+/** Free tier in the Gemini API. Override with EXPO_PUBLIC_GEMINI_MODEL. */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite";
-const TIMEOUT_MS = 8000;
+/** Tried when the main model stays overloaded. Override with EXPO_PUBLIC_GEMINI_FALLBACK_MODEL. */
+export const DEFAULT_FALLBACK_MODEL = "gemini-3-flash-preview";
+/** Whole AI call, retries and fallback model included: past this the offline parser answers. */
+const BUDGET_MS = 10_000;
+const ATTEMPT_TIMEOUT_MS = 8000;
 const RETRY_DELAY_MS = 1200;
+/** Overloaded or rate-limited: worth one more try. */
+const TRANSIENT = new Set([429, 500, 502, 503, 504]);
 
 export const geminiUrl = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
 export class AiError extends Error {
   constructor(
-    public readonly reason: "no-key" | "timeout" | "http" | "rate-limited" | "invalid" | "network",
+    public readonly reason: "no-key" | "timeout" | "http" | "rate-limited" | "overloaded" | "invalid" | "network" | "empty",
     message?: string,
   ) {
     super(message ?? reason);
@@ -28,8 +35,10 @@ export type AiDeps = {
   fetch?: typeof fetch;
   apiKey?: string;
   model?: string;
+  fallbackModel?: string;
   timeoutMs?: number;
   retryDelayMs?: number;
+  budgetMs?: number;
 };
 
 const cache = new Map<string, SearchFilters>();
@@ -40,15 +49,13 @@ export function clearAiCache() {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-type Resolved = { fetch: typeof fetch; key: string; model: string; timeoutMs: number };
-
-async function post(sentence: string, d: Resolved): Promise<Response> {
+async function post(sentence: string, model: string, key: string, timeoutMs: number, doFetch: typeof fetch): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), d.timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await d.fetch(geminiUrl(d.model), {
+    return await doFetch(geminiUrl(model), {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": d.key },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
         contents: [{ role: "user", parts: [{ text: sentence }] }],
@@ -86,36 +93,57 @@ async function errorMessage(res: Response): Promise<string> {
   }
 }
 
-/** Filters for a sentence, from Gemini. Throws AiError on any problem (the caller falls back). Every call is logged. */
+/**
+ * Filters for a sentence, from Gemini. Throws AiError on any problem (the caller falls back).
+ * Main model, one retry if overloaded/rate-limited, then the fallback model, all within the budget.
+ * Every call is logged (never the key).
+ */
 export async function aiParse(sentence: string, deps: AiDeps = {}): Promise<SearchFilters> {
   const started = Date.now();
-  const text = sentence.trim();
+  const budget = deps.budgetMs ?? BUDGET_MS;
+  const prepared = prepareForAi(sentence);
+  const text = prepared.text;
   const model = deps.model ?? (process.env.EXPO_PUBLIC_GEMINI_MODEL || DEFAULT_GEMINI_MODEL);
-  let attempts = 0;
+  const fallback = deps.fallbackModel ?? (process.env.EXPO_PUBLIC_GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL);
+  const models: string[] = [];
   let httpStatus: number | undefined;
   let rawAnswer: string | undefined;
 
+  const base = () => ({
+    kind: "ai-call" as const,
+    model: models[models.length - 1] ?? model,
+    modelsTried: models,
+    sentence: text,
+    redacted: prepared.redacted,
+    truncated: prepared.truncated,
+    durationMs: Date.now() - started,
+    attempts: models.length,
+  });
   const fail = (err: AiError): never => {
-    logAi({ kind: "ai-call", model, sentence: text, outcome: "error", durationMs: Date.now() - started, attempts, httpStatus, rawAnswer, error: `${err.reason}: ${err.message}` });
+    logAi({ ...base(), outcome: "error", httpStatus, rawAnswer, error: `${err.reason}: ${err.message}` });
     throw err;
   };
 
   // Read exactly `process.env.EXPO_PUBLIC_…` so Expo can inline it at build time.
   const key = deps.apiKey ?? process.env.EXPO_PUBLIC_GEMINI_API_KEY;
   if (!key) return fail(new AiError("no-key", "no EXPO_PUBLIC_GEMINI_API_KEY in .env"));
+  if (!text) return fail(new AiError("empty", "nothing to send"));
 
   const cacheKey = text.toLowerCase();
   const hit = cache.get(cacheKey);
   if (hit) {
-    logAi({ kind: "ai-call", model, sentence: text, outcome: "cache", durationMs: 0, attempts: 0, filters: hit });
+    logAi({ ...base(), outcome: "cache", durationMs: 0, filters: hit });
     return hit;
   }
 
-  const d: Resolved = { fetch: deps.fetch ?? fetch, key, model, timeoutMs: deps.timeoutMs ?? TIMEOUT_MS };
-  const send = async () => {
-    attempts++;
+  const doFetch = deps.fetch ?? fetch;
+  const remaining = () => budget - (Date.now() - started);
+  const send = async (m: string): Promise<Response> => {
+    const left = remaining();
+    if (left < 500) return fail(new AiError("timeout", `over the ${budget} ms budget`));
+    models.push(m);
     try {
-      const res = await post(text, d);
+      const res = await post(text, m, key, Math.min(deps.timeoutMs ?? ATTEMPT_TIMEOUT_MS, left), doFetch);
       httpStatus = res.status;
       return res;
     } catch (e) {
@@ -123,14 +151,17 @@ export async function aiParse(sentence: string, deps: AiDeps = {}): Promise<Sear
     }
   };
 
-  let res = await send();
-  if (res.status === 429) {
-    // Free tier rate limits: one retry.
-    await wait(deps.retryDelayMs ?? RETRY_DELAY_MS);
-    res = await send();
-    if (res.status === 429) return fail(new AiError("rate-limited", `HTTP 429 ${await errorMessage(res)}`.trim()));
+  // Main model, then one retry after a pause, then the fallback model.
+  const plan = [model, model, ...(fallback && fallback !== model ? [fallback] : [])];
+  let res = await send(plan[0]);
+  for (let i = 1; i < plan.length && TRANSIENT.has(res.status); i++) {
+    if (i === 1) await wait(Math.min(deps.retryDelayMs ?? RETRY_DELAY_MS, Math.max(0, remaining() - 500)));
+    res = await send(plan[i]);
   }
-  if (!res.ok) return fail(new AiError("http", `HTTP ${res.status} ${await errorMessage(res)}`.trim()));
+  if (!res.ok) {
+    const reason = res.status === 429 ? "rate-limited" : res.status >= 500 ? "overloaded" : "http";
+    return fail(new AiError(reason, `HTTP ${res.status} ${await errorMessage(res)}`.trim()));
+  }
 
   let filters: SearchFilters | null = null;
   try {
@@ -142,6 +173,6 @@ export async function aiParse(sentence: string, deps: AiDeps = {}): Promise<Sear
   if (!filters) return fail(new AiError("invalid", rawAnswer ? "answer is not valid filters JSON" : "empty answer"));
 
   cache.set(cacheKey, filters);
-  logAi({ kind: "ai-call", model, sentence: text, outcome: "ok", durationMs: Date.now() - started, attempts, httpStatus, rawAnswer, filters });
+  logAi({ ...base(), outcome: "ok", httpStatus, rawAnswer, filters });
   return filters;
 }

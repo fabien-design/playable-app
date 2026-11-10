@@ -61,6 +61,7 @@ export default function MapScreen() {
   const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState<Search | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [quick, setQuick] = useState<Record<ChipKey, boolean>>({ basketball: false, accessible: false, lit: false, openNow: false });
 
@@ -120,10 +121,18 @@ export default function MapScreen() {
     cardRef.current?.close();
     const parsed = await parseSearch(s);
     setLoading(false);
+    if (!hasAnyFilter(parsed.filters)) {
+      // Off-topic ("crepe recipe") or nothing understood: don't pretend to have results.
+      setSearch(null);
+      setHint("That doesn't look like a sports search. Try “lit tennis court near me”.");
+      return;
+    }
+    setHint(null);
     setSearch({ sentence: s, mapCenter, ...parsed });
   };
 
   const clearSearch = () => {
+    setHint(null);
     setText("");
     setSearch(null);
     setSelectedId(null);
@@ -191,7 +200,10 @@ export default function MapScreen() {
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
         <SearchBar
           value={text}
-          onChangeText={setText}
+          onChangeText={(t) => {
+            setText(t);
+            setHint(null);
+          }}
           onSubmit={() => runSearch(text)}
           onClear={clearSearch}
           onFocus={() => setFocused(true)}
@@ -254,11 +266,13 @@ export default function MapScreen() {
                 <Text style={[styles.understoodText, { color: colors.partialText }]}>{originInfo.note}</Text>
               </View>
             ) : null}
-            {chips.length === 0 ? (
-              <View style={styles.understoodPill}>
-                <Text style={styles.understoodText}>No requirement understood: showing everything near you</Text>
-              </View>
-            ) : null}
+          </View>
+        ) : hint ? (
+          <View style={styles.understood} accessibilityLiveRegion="polite">
+            <View style={styles.understoodPill}>
+              <Icon name="information-outline" size={14} color={colors.navy700} />
+              <Text style={styles.understoodText}>{hint}</Text>
+            </View>
           </View>
         ) : shown.length === 0 ? (
           <View style={styles.understood} accessibilityLiveRegion="polite">

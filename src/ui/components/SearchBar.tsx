@@ -1,5 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import { MAX_SENTENCE_LENGTH } from "@/domain/redact";
+
 import { colors, minTouch, radius, shadow, space, type } from "../tokens";
 import { Icon } from "./Icon";
 
@@ -27,6 +29,7 @@ export function SearchBar({ value, onChangeText, onSubmit, onClear, onFocus, onB
         placeholder="Ask: lit court open after 8 pm…"
         placeholderTextColor={colors.inkMuted}
         returnKeyType="search"
+        maxLength={MAX_SENTENCE_LENGTH}
         autoCorrect={false}
         style={styles.input}
         accessibilityLabel="Search Venues"

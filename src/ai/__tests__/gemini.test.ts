@@ -1,4 +1,5 @@
 import { aiParse, AiError, clearAiCache, DEFAULT_GEMINI_MODEL, geminiUrl } from "../gemini";
+import { getAiLog, type AiCallEntry } from "../log";
 import { parseFilters } from "../searchFilters";
 
 const reply = (content: unknown, status = 200, extraParts: object[] = []) =>
@@ -77,9 +78,58 @@ describe("aiParse (Gemini)", () => {
     );
     await expect(aiParse("slow", { fetch: hang as never, apiKey: "k", timeoutMs: 10 })).rejects.toMatchObject({ reason: "timeout" });
 
-    await expect(aiParse("err", { fetch: jest.fn().mockResolvedValue(reply({}, 500)), apiKey: "k" })).rejects.toBeInstanceOf(AiError);
+    await expect(aiParse("err", { fetch: jest.fn().mockResolvedValue(reply({}, 400)), apiKey: "k" })).rejects.toBeInstanceOf(AiError);
     await expect(aiParse("bad", { fetch: jest.fn().mockResolvedValue(reply("not json")), apiKey: "k" })).rejects.toMatchObject({
       reason: "invalid",
     });
+  });
+});
+
+describe("aiParse guardrails", () => {
+  const sentTexts = (fetch: jest.Mock) => fetch.mock.calls.map(([, init]) => JSON.parse(init.body).contents[0].parts[0].text);
+
+  it("retries once when overloaded, then switches to the fallback model", async () => {
+    const fetch = jest
+      .fn()
+      .mockResolvedValueOnce(reply({}, 503))
+      .mockResolvedValueOnce(reply({}, 503))
+      .mockResolvedValueOnce(reply({ sports: ["tennis"] }));
+    const f = await aiParse("tennis", { fetch, apiKey: "k", model: "main-model", fallbackModel: "backup-model", retryDelayMs: 1 });
+    expect(f.sports).toEqual(["tennis"]);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([geminiUrl("main-model"), geminiUrl("main-model"), geminiUrl("backup-model")]);
+    expect((getAiLog()[0] as AiCallEntry).modelsTried).toEqual(["main-model", "main-model", "backup-model"]);
+  });
+
+  it("gives up as overloaded when every model stays at 503", async () => {
+    const fetch = jest.fn().mockResolvedValue(reply({}, 503));
+    await expect(aiParse("x", { fetch, apiKey: "k", model: "a", fallbackModel: "b", retryDelayMs: 1 })).rejects.toMatchObject({ reason: "overloaded" });
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry a non-transient error", async () => {
+    const fetch = jest.fn().mockResolvedValue(reply({}, 400));
+    await expect(aiParse("x", { fetch, apiKey: "k", retryDelayMs: 1 })).rejects.toMatchObject({ reason: "http" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays within the time budget", async () => {
+    const hang = jest.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_, reject) => init.signal?.addEventListener("abort", () => reject(new Error("aborted")))),
+    );
+    const t0 = Date.now();
+    await expect(aiParse("slow", { fetch: hang as never, apiKey: "k", budgetMs: 800, timeoutMs: 5000 })).rejects.toMatchObject({ reason: "timeout" });
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+
+  it("sends the sentence capped and without personal data, and logs that it did", async () => {
+    const fetch = jest.fn().mockResolvedValue(reply({ sports: ["tennis"] }));
+    await aiParse(`tennis near 12 Elm St, call 617-555-0142 ${"please ".repeat(60)}`, { fetch, apiKey: "k" });
+    const [sent] = sentTexts(fetch);
+    expect(sent).toContain("[address]");
+    expect(sent).toContain("[phone]");
+    expect(sent).not.toContain("617-555-0142");
+    expect(sent.length).toBeLessThanOrEqual(200);
+    expect(getAiLog()[0]).toMatchObject({ redacted: true, truncated: true });
   });
 });

@@ -11,6 +11,12 @@ export type AiCallEntry = {
   outcome: "ok" | "cache" | "error";
   durationMs: number;
   attempts: number;
+  /** Every model called, in order (retry and fallback included). */
+  modelsTried?: string[];
+  /** Personal data was removed from the sentence before sending. */
+  redacted?: boolean;
+  /** The sentence was cut to the maximum length before sending. */
+  truncated?: boolean;
   httpStatus?: number;
   /** The model's raw answer text (truncated). */
   rawAnswer?: string;
@@ -44,7 +50,9 @@ const printToConsole = typeof __DEV__ !== "undefined" && __DEV__ && process.env.
 
 function format(e: LogEntry): string {
   if (e.kind === "ai-call") {
-    const head = `[AI] ${e.model} · ${e.outcome}${e.httpStatus ? ` · HTTP ${e.httpStatus}` : ""} · ${e.durationMs} ms · ${e.attempts} attempt(s)`;
+    const tried = e.modelsTried && e.modelsTried.length > 1 ? ` · tried ${e.modelsTried.join(" → ")}` : "";
+    const flags = [e.redacted ? "personal data removed" : null, e.truncated ? "cut to max length" : null].filter(Boolean).join(", ");
+    const head = `[AI] ${e.model} · ${e.outcome}${e.httpStatus ? ` · HTTP ${e.httpStatus}` : ""} · ${e.durationMs} ms · ${e.attempts} attempt(s)${tried}${flags ? ` · ${flags}` : ""}`;
     const body = e.outcome === "error" ? `error: ${e.error}` : `filters: ${JSON.stringify(e.filters)}`;
     const raw = e.rawAnswer ? `\n     raw: ${e.rawAnswer}` : "";
     return `${head}\n     sentence: "${e.sentence}"\n     ${body}${raw}`;
