@@ -138,11 +138,20 @@ export default function ProfileScreen() {
           <Text style={styles.h2} accessibilityRole="header">
             Demo data
           </Text>
-          {/* Temporary debug line (Slice 0): proves the seed is in the database. */}
-          <Text style={styles.small} accessibilityLabel="Demo database contents">
-            {`${counts.venues} venues · ${counts.groups} groups · ${player?.name ?? "…"} · ${player?.points ?? 0} points`}
+          <Text style={styles.small}>
+            {counts.venues} Venues and {counts.groups} Groups on this phone. Everything stays on the phone: nothing is shared with other Players.
           </Text>
           <Button label="Reset demo" variant="secondary" icon="restore" onPress={confirmReset} accessibilityHint="Wipes this phone's demo data and restores the original" />
+        </Card>
+
+        <Card style={styles.card}>
+          <Text style={styles.h2} accessibilityRole="header">
+            About
+          </Text>
+          <Text style={styles.body}>Playable · Terrains pour tous. A smart sports map for Massachusetts: where to play, who to play with, and whether the Venue is really accessible.</Text>
+          <Text style={styles.small}>Demo data: fictional Venues, Players, charities and Sponsors. Real partners are still to be signed.</Text>
+          <Text style={styles.small}>Map data © OpenStreetMap contributors will be credited here once real Venue data is used.</Text>
+          <Text style={styles.small}>AI search: your sentence only, without personal data, is sent to Google Gemini.</Text>
         </Card>
 
         {__DEV__ ? (

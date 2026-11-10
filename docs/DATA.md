@@ -55,6 +55,10 @@ Rules: one Check-in per Player per Venue every 3 hours; each asked field can be 
 
 Check-in +20, each answer +10, Donation −500. The balance can't go negative. Every change is a `points_ledger` row and updates `players.points` in the same transaction.
 
+- **Goals** (Give screen): 1 Check-in today and 10 answers this month, counted from the ledger on the New York calendar.
+- **Donation**: 500 Points → $5, the Sponsor alternates between the fictional Sponsors in `src/db/seed/charities.ts`. The community total is a demo number ($1,240) plus every Donation on the phone.
+- Tests run the real migrations and seed on sql.js (in-memory SQLite, dev only) to check Reset demo.
+
 ## Search
 
 ### 1. Parse the sentence: `SearchFilters` (zod, `src/ai/searchFilters.ts`)
