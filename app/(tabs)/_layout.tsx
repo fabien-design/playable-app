@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
 import type { ColorValue } from "react-native";
 
+import { useActivePlayer } from "@/data/hooks";
 import { colors } from "@/ui/tokens";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
@@ -15,6 +16,7 @@ function tabIcon(name: IconName) {
 }
 
 export default function TabsLayout() {
+  const player = useActivePlayer();
   return (
     <Tabs
       screenOptions={{
@@ -38,7 +40,14 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: "Profile", tabBarAccessibilityLabel: "Profile", tabBarIcon: tabIcon("account") }}
+        options={{
+          title: "Profile",
+          tabBarAccessibilityLabel: player ? `Profile, ${player.points} points` : "Profile",
+          tabBarIcon: tabIcon("account"),
+          // Points balance on the tab (Slice 4).
+          tabBarBadge: player ? player.points : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.navy700, color: colors.white, fontSize: 10 },
+        }}
       />
     </Tabs>
   );

@@ -115,3 +115,12 @@ describe("rankVenues", () => {
     }
   });
 });
+
+describe("hours in doubt after a Correction", () => {
+  it('warns "Hours may be wrong" in search results', () => {
+    const corrected = venue("v");
+    const withNo = { ...corrected, summary: { ...corrected.summary, hours: { ...corrected.summary.hours, state: "no" as const } } };
+    expect(rankVenues([withNo], F({}), ctx())[0].warnings).toContain("Hours may be wrong");
+    expect(rankVenues([venue("ok")], F({}), ctx())[0].warnings).not.toContain("Hours may be wrong");
+  });
+});
