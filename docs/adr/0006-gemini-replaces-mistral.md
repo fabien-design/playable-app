@@ -8,3 +8,4 @@ Supersedes ADR-0004. Mistral no longer offers a free plan, so AI search now call
 - On the free tier Google may use requests to improve its products: never send personal data in the prompt. Only the search sentence is sent.
 - Free-tier models get renamed or retired. `EXPO_PUBLIC_GEMINI_MODEL` overrides the default without a code change.
 - The prompt (`src/ai/prompt.ts`) and the zod validation (`src/ai/searchFilters.ts`) are provider-neutral, so switching providers again only touches `src/ai/gemini.ts`.
+- Free-tier models are often overloaded (HTTP 503). The client retries once on 429/500/502/503/504, then tries a second free model (`gemini-3-flash-preview`, overridable with `EXPO_PUBLIC_GEMINI_FALLBACK_MODEL`), all within a 10 s budget, before the offline parser answers.
