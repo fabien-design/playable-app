@@ -1,0 +1,91 @@
+# Product: Playable (prototype)
+
+*Project name: Terrains pour tous. Course: AI for Impact, LXP Boston, ESCEN. November 2026.*
+
+## The problem
+
+Finding where to play, at what time, and whether the place is usable is a scavenger hunt across city websites, groups and Google Maps. It's worse for disabled people: 47% of disabled adults able to do aerobic activity do none, and missing information about accessible venues is one of the barriers (CDC). The ADA requires an accessible route to a court but says nothing about the playing surface, so a "compliant" court can still be unusable in a sports wheelchair. The information exists, but it is scattered, out of date and rarely detailed.
+
+## The promise
+
+One free app, four uses:
+
+1. **Find**: a map and a one-sentence AI search for every sports Venue in Massachusetts, free or bookable.
+2. **Check**: a sheet per Venue: hours, surface, lighting, and **12 Accessibility pictograms** with dated states.
+3. **Play together**: Groups by Venue and time ("Pick-up basketball, today 6 PM"), beginners and adaptive sports welcome, plus Events found online by the AI.
+4. **Improve, Waze-style**: after playing, one-tap Targeted questions correct the map for the next Player.
+
+Without AI, this is a frozen directory that is soon wrong. The AI understands the request, personalizes the ranking, estimates the Confidence of every fact, picks the most useful question to ask, and (after this prototype) reads public web pages to find Events and keep hours up to date.
+
+## Personas (demo Players)
+
+- **Alex**, 22, student in Boston: "I want to play basketball tonight near campus. Where? With whom?" No Accessibility profile. Starts with 460 Points.
+- **Maya**, sports wheelchair user: "Before I go, I want to know if the court works for my wheelchair." Accessibility profile: accessible route, gate and entrance, court surface, accessible restroom.
+
+The demo starts as Alex. Profile has a switch Alex ↔ Maya: the same search re-ranks differently. This is the key pitch moment.
+
+## Screens
+
+Bottom tabs: **Map · Groups · Give · Profile**. See `docs/design/` for the reference mockups.
+
+### Map (home)
+
+- Full-screen native map, tilted camera with 3D buildings, centered on the Player's location or downtown Boston (fallback).
+- Search bar on top: "Ask: lit court open after 8 pm…" with a magic-wand button. Submitting runs the AI search (see `docs/DATA.md`, "Search").
+- Filter chips under the bar: sport (Basketball…), **Accessible**, **Lit**, **Open now**, plus the chips the AI extracted from the sentence. Tapping a chip removes it and re-ranks.
+- Pins: round, navy, with the sport icon. A small green wheelchair badge means the Player's required accessibility is Yes. The selected or top result pin is larger and orange.
+- **Venue card** (bottom sheet) on pin tap: name, "Open · till 10 PM" pill, "Basketball · 2 hoops · Free · 0.4 mi", 6 mini-pictograms (the Player's profile items first, else the most important ones), "Confirmed 3 days ago by 4 players".
+  - **Directions**: opens Apple Maps / Google Maps with the Venue as destination.
+  - **Join · 6 PM pick-up** if the Venue has an upcoming Group today, else **Start a group**.
+  - Tapping the card opens the Venue sheet.
+- After a search: results ranked with a short reason line ("Lit · open till 10 PM · route confirmed 3 days ago") and warnings ("Restroom not verified").
+
+### Venue sheet
+
+- Header with a court illustration (by sport), back, save and share buttons.
+- Name, pills: sport, Free/Booking, Public, Open · till X.
+- Facts row: **Hours**, **Surface**, and a sport-specific fact (Hoops for basketball, Courts for tennis…).
+- **Accessibility** grid: the 12 pictograms with a 4-state legend (Yes, Partial, No, Unverified). Each pictogram shows its state with a corner icon (✓, half circle, ✕, ?). Unverified is drawn grey and dashed. Tapping a pictogram shows its description, sources and last confirmation.
+- Confidence bar: 5 segments plus "Confirmed 3 days ago by 4 players".
+- Upcoming Groups at this Venue, and Events found online for this Venue.
+- **I played here**: Check-in flow. **Report a problem**: Correction flow.
+
+### Check-in ("I played here")
+
+Modal. The Player gets +20 Points, then up to **3 Targeted questions**, one per screen, on the least certain facts ("Was the lighting good enough to play in the evening?"). Answers are one tap: Yes / Partly / No / Not sure, each +10 Points except "Not sure". The end screen says "Thanks! +50 points. This venue is now more reliable for the next player." and shows the Confidence going up. If the Player crosses 500 Points, it offers "You can now give $5 → Give".
+
+### Report a problem (Correction)
+
+Modal with three reasons: **Wrong hours**, **Wrong accessibility info** (pick the pictogram, then the right state), **Out of date / Venue closed or gone**. A Correction is stored as a dated observation that lowers the Confidence of that fact. No Points (to avoid farming).
+
+### Groups
+
+- Title "Groups · Play with people near you". Segmented control: **Today · This week · Adaptive**.
+- Group cards: title, Venue and distance, day and time, avatars + "7/10 going", tags (Beginners welcome, Open to all, Level 2), button **Join**, **Waitlist** (when full) or **Going ✓** / **Leave**.
+- **Events found online** section: same card shape, tagged "Found online by AI · 2 days ago", source name, button **Open source** and secondary **Make it a group**.
+- Footer banner: "Public venues only · report any behavior · code of conduct".
+- **Start a group** (from a Venue or the card): sport, title (prefilled "Pick-up basketball"), day, time, duration, places, level, Beginners welcome, Adaptive sport.
+
+### Give
+
+- Points balance, with progress to the next $5 ("460 / 500").
+- How to earn: Check-in +20, each answer +10. Daily goal (1 Check-in) and monthly goal (10 answers).
+- Charities (fictional, labelled "Example partners: real partners to be signed"): one adaptive-sports charity and one homeless-support charity.
+- **Give $5** (500 Points): pick a charity, confirm, receipt card "Funded by [sponsor]: Playable never pays out money to Players". Total donated by the Player and by the community (demo number).
+
+### Profile
+
+- Persona switch: Alex ↔ Maya.
+- Accessibility profile: the 12 pictograms as toggles (optional, "used only to rank Venues for you").
+- Favorite sports.
+- Home and Work locations (used by "near work" searches): set from the current location or the map center.
+- **Reset demo**: wipes the database and re-seeds.
+- About: OpenStreetMap attribution (for later real data), "Demo data: fictional venues and people".
+
+## Out of scope for this prototype
+
+Accounts and login, a shared backend, the real AI scraper (Events are mock data), adding new Venues, premium subscription, sponsor billing, real payments to charities, push notifications.
+
+## Business model (for context only, nothing to build)
+
+Free to find and play. Premium at $34.99/year (alerts, advanced filters, booking help, group tools, no ads). Sponsors (adaptive sport, health, equipment), featured Venue listings, then affiliation and ads. Points become Donations always funded by Sponsors, never paid out to Players.
