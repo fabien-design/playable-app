@@ -19,9 +19,9 @@ This repo starts with docs only. Claude Code builds the app slice by slice.
 - `docs/PRODUCT.md`: screens and behavior
 - `docs/DESIGN.md` + `docs/design/`: look and mockups
 - `docs/DATA.md`: database, seed, Confidence, search and ranking rules
-- `docs/adr/`: decisions (Expo, native maps, on-device database, Mistral from the app)
+- `docs/adr/`: decisions (Expo, native maps, on-device database, Gemini from the app)
 - `docs/slices/`: the build plan, one PR each
 
 ## AI key
 
-Copy `.env.example` to `.env` and add a free Mistral key from https://console.mistral.ai. Without a key, search still works offline with the built-in parser.
+Copy `.env.example` to `.env` and add a free Gemini API key from https://aistudio.google.com/apikey. Without a key, search still works offline with the built-in parser.

@@ -76,7 +76,7 @@ Check-in +20, each answer +10, Donation −500. The balance can't go negative. E
 }
 ```
 
-- `src/ai/mistral.ts`: POST `https://api.mistral.ai/v1/chat/completions`, model `mistral-small-latest`, `temperature: 0`, `response_format: { type: "json_object" }`, a system prompt that lists the allowed keys and values. Timeout 8 s. One retry after 1.2 s on HTTP 429 (free tier ≈ 1 request/second). Cache by lowercased sentence in memory.
+- `src/ai/gemini.ts` (ADR-0006): POST `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent` (model overridable with `EXPO_PUBLIC_GEMINI_MODEL`), key in the `x-goog-api-key` header, `system_instruction` = the prompt in `src/ai/prompt.ts` (it lists the allowed keys and values), `generationConfig: { temperature: 0, responseMimeType: "application/json" }`. Timeout 8 s. One retry after 1.2 s on HTTP 429. Cache by lowercased sentence in memory.
 - `src/domain/queryParser.ts`: rule-based fallback (sports synonyms like "hoops", "lit / lights / tonight", "after 7 pm", "wheelchair", "restroom", "quiet", "near work", "in Cambridge", "pick-up", "beginner", "adaptive"). It's used when there is no key, no network, a timeout, or invalid JSON. The UI shows which one was used ("Understood by AI" vs "Understood offline").
 - Both parsers read a bare "court" (no sport named) as basketball + tennis, "wheelchair accessible" as `path`, `entrance`, `surface`, and "wheelchair basketball" as a sport (not an accessibility need). "after 8" with no am/pm means 8 PM.
 - The AI only extracts requirements. It never decides whether a Venue is accessible.
