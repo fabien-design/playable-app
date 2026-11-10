@@ -58,3 +58,9 @@ export function useLedger(playerId: string | null) {
     [playerId],
   ).data;
 }
+
+/** Everyone's Donations on this phone, in dollars (added to the demo community number). */
+export function useDonatedOnPhoneUsd(): number {
+  const rows = useLiveQuery(db.select({ usd: donations.amountUsd }).from(donations)).data;
+  return rows.reduce((s, r) => s + r.usd, 0);
+}

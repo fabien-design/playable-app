@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { giveFive, useCharities, type Donation } from "@/data/give";
+import { giveFive, useCharities, useDonatedOnPhoneUsd, useDonations, useLedger, type Donation } from "@/data/give";
 import { useActivePlayer } from "@/data/hooks";
-import { DONATION, donationProgress, POINTS } from "@/domain/points";
+import { useNow } from "@/data/venues";
+import { dayTimeLabel } from "@/domain/groups";
+import { COMMUNITY_DONATED_BASE_USD, DONATION, donationProgress, goalsProgress, POINTS } from "@/domain/points";
 import { Button } from "@/ui/components/Button";
 import { Card } from "@/ui/components/Card";
 import { Icon } from "@/ui/components/Icon";
@@ -15,6 +17,11 @@ export default function GiveScreen() {
   const charities = useCharities();
   const [charityId, setCharityId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Donation | null>(null);
+  const history = useDonations(player?.id ?? null);
+  const ledger = useLedger(player?.id ?? null);
+  const donatedOnPhone = useDonatedOnPhoneUsd();
+  const now = useNow();
+  const goals = goalsProgress(ledger, now);
 
   const balance = player?.points ?? 0;
   const progress = donationProgress(balance);
@@ -71,6 +78,14 @@ export default function GiveScreen() {
           </Text>
         </Card>
 
+        <Card style={styles.goals}>
+          <Text style={styles.h2} accessibilityRole="header">
+            Goals
+          </Text>
+          <Goal icon="map-marker-check-outline" label="Today: 1 Check-in" done={goals.daily.done} target={goals.daily.target} />
+          <Goal icon="comment-question-outline" label="This month: 10 answers" done={goals.monthly.done} target={goals.monthly.target} />
+        </Card>
+
         {receipt ? (
           <Card style={styles.receipt}>
             <Icon name="heart" size={28} color={colors.no} />
@@ -116,6 +131,21 @@ export default function GiveScreen() {
           disabled={!progress.canGive || !charity}
           accessibilityHint={!progress.canGive ? `Needs ${DONATION.points} points` : !charity ? "Choose a charity first" : undefined}
         />
+
+        <Card style={styles.goals}>
+          <Text style={styles.h2} accessibilityRole="header">
+            Your Donations
+          </Text>
+          {history.length === 0 ? <Text style={styles.small}>No Donation yet.</Text> : null}
+          {history.map((d) => (
+            <Text key={d.id} style={styles.body}>
+              ${d.amountUsd} · {charities.find((c) => c.id === d.charityId)?.name ?? "Charity"} · {dayTimeLabel(d.createdAt, new Date())} · funded by {d.sponsorName}
+            </Text>
+          ))}
+          <Text style={styles.small}>
+            You gave ${history.reduce((s, d) => s + d.amountUsd, 0)} · The community gave ${COMMUNITY_DONATED_BASE_USD + donatedOnPhone} (demo number)
+          </Text>
+        </Card>
       </ScrollView>
     </SafeAreaView>
   );
@@ -127,6 +157,7 @@ const styles = StyleSheet.create({
   title: { ...type.title, color: colors.ink },
   subtitle: { ...type.body, color: colors.inkMuted, marginTop: -space.sm },
   balance: { gap: space.sm },
+  goals: { gap: space.sm },
   balanceRow: { flexDirection: "row", alignItems: "baseline", gap: space.sm },
   points: { ...type.title, fontSize: 40, lineHeight: 46, color: colors.ink },
   bar: { height: 10, borderRadius: radius.pill, backgroundColor: colors.line, overflow: "hidden" },
@@ -148,4 +179,23 @@ const styles = StyleSheet.create({
   charityOn: { borderColor: colors.navy700, backgroundColor: colors.navy100 },
   charityText: { flex: 1, gap: 2 },
   charityName: { ...type.body, fontWeight: "700", color: colors.ink },
+});
+
+function Goal({ icon, label, done, target }: { icon: string; label: string; done: number; target: number }) {
+  const complete = done >= target;
+  return (
+    <View style={goalStyles.row} accessible accessibilityLabel={`${label}: ${done} of ${target}${complete ? ", done" : ""}`}>
+      <Icon name={complete ? "check-circle" : icon} size={22} color={complete ? colors.yes : colors.navy700} />
+      <Text style={goalStyles.label}>{label}</Text>
+      <Text style={[goalStyles.count, complete && { color: colors.yesText }]}>
+        {done} / {target}
+      </Text>
+    </View>
+  );
+}
+
+const goalStyles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32 },
+  label: { ...type.body, color: colors.ink, flex: 1 },
+  count: { ...type.body, fontWeight: "700", color: colors.inkMuted },
 });

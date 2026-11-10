@@ -1,12 +1,18 @@
 import { Link } from "expo-router";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { resetDemo } from "@/data/demo";
 import { useActivePlayer, useDemoCounts } from "@/data/hooks";
-import { PERSONA_IDS, setActivePlayer } from "@/data/players";
+import { usePlayerLocation } from "@/data/location";
+import { getLastMapCenter } from "@/data/mapCenter";
+import { PERSONA_IDS, setActivePlayer, setFavoriteSports, setNeeds, setPlace } from "@/data/players";
+import { PICTOGRAMS, SPORTS } from "@/domain/catalog";
+import { nearestPlaceName } from "@/domain/search";
 import { Button } from "@/ui/components/Button";
 import { Card } from "@/ui/components/Card";
+import { Chip } from "@/ui/components/Chip";
+import { Icon } from "@/ui/components/Icon";
 import { SegmentedControl } from "@/ui/components/SegmentedControl";
 import { colors, minTouch, space, type } from "@/ui/tokens";
 
@@ -19,6 +25,7 @@ const PERSONAS = [
 export default function ProfileScreen() {
   const player = useActivePlayer();
   const counts = useDemoCounts();
+  const location = usePlayerLocation();
 
   const confirmReset = () =>
     Alert.alert("Reset demo?", "This wipes every Check-in, Group, Correction and Donation on this phone and restores the demo data.", [
@@ -53,6 +60,79 @@ export default function ProfileScreen() {
             </Text>
           ) : null}
         </Card>
+
+        {player ? (
+          <>
+            <Card style={styles.card}>
+              <Text style={styles.h2} accessibilityRole="header">
+                Accessibility profile
+              </Text>
+              <Text style={styles.small}>Optional. Used only to rank Venues for you, never shared.</Text>
+              {PICTOGRAMS.map((p) => {
+                const on = player.needs.includes(p.key);
+                return (
+                  <View key={p.key} style={styles.toggle}>
+                    <Icon name={p.icon} size={22} color={on ? colors.navy700 : colors.inkMuted} />
+                    <Text style={styles.toggleText}>{p.label}</Text>
+                    <Switch
+                      value={on}
+                      onValueChange={(v) => setNeeds(player.id, v ? [...player.needs, p.key] : player.needs.filter((k) => k !== p.key))}
+                      accessibilityLabel={`${p.label} matters to me`}
+                      trackColor={{ true: colors.navy700, false: colors.line }}
+                    />
+                  </View>
+                );
+              })}
+            </Card>
+
+            <Card style={styles.card}>
+              <Text style={styles.h2} accessibilityRole="header">
+                Favorite sports
+              </Text>
+              <View style={styles.wrap}>
+                {SPORTS.map((s) => {
+                  const on = player.favoriteSports.includes(s.key);
+                  return (
+                    <Chip
+                      key={s.key}
+                      label={s.label}
+                      icon={s.icon}
+                      selected={on}
+                      onPress={() =>
+                        setFavoriteSports(player.id, on ? player.favoriteSports.filter((k) => k !== s.key) : [...player.favoriteSports, s.key])
+                      }
+                    />
+                  );
+                })}
+              </View>
+            </Card>
+
+            <Card style={styles.card}>
+              <Text style={styles.h2} accessibilityRole="header">
+                Home and Work
+              </Text>
+              <Text style={styles.small}>Used by “near home” and “near work” searches. Stays on this phone.</Text>
+              {(["home", "work"] as const).map((place) => {
+                const lat = place === "home" ? player.homeLat : player.workLat;
+                const lng = place === "home" ? player.homeLng : player.workLng;
+                const label = place === "home" ? "Home" : "Work";
+                return (
+                  <View key={place} style={styles.place}>
+                    <Text style={styles.body}>
+                      {label}: {lat != null && lng != null ? `near ${nearestPlaceName({ lat, lng })}` : "not set"}
+                    </Text>
+                    <View style={styles.wrap}>
+                      {location.usingDevice ? (
+                        <Chip label="Use my location" icon="crosshairs-gps" onPress={() => setPlace(player.id, place, location.origin)} accessibilityLabel={`Set ${label} to my location`} />
+                      ) : null}
+                      <Chip label="Use map center" icon="map-marker-outline" onPress={() => setPlace(player.id, place, getLastMapCenter())} accessibilityLabel={`Set ${label} to the map center`} />
+                    </View>
+                  </View>
+                );
+              })}
+            </Card>
+          </>
+        ) : null}
 
         <Card style={styles.card}>
           <Text style={styles.h2} accessibilityRole="header">
@@ -89,4 +169,8 @@ const styles = StyleSheet.create({
   body: { ...type.body, color: colors.ink },
   small: { ...type.small, color: colors.inkMuted },
   link: { ...type.body, color: colors.navy700, fontWeight: "600", minHeight: minTouch, paddingVertical: 11 },
+  toggle: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: minTouch },
+  toggleText: { ...type.body, color: colors.ink, flex: 1 },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  place: { gap: space.sm, paddingVertical: space.xs },
 });
