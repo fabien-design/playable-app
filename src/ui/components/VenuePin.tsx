@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { getSport, type SportKey } from "@/domain/catalog";
 
@@ -11,23 +11,34 @@ type Props = {
   accessible?: boolean;
   /** Selected or top result: bigger, accent orange. */
   selected?: boolean;
+  /** Rank in the search results: the number replaces the sport icon. */
+  rank?: number;
+  /** Not in the search results. */
+  dimmed?: boolean;
 };
 
 /** The map marker's look (40 pt navy circle with a white sport icon and ring; 56 pt orange when selected). */
-export function VenuePin({ sport, accessible = false, selected = false }: Props) {
-  const size = selected ? 56 : 40;
+export function VenuePin({ sport, accessible = false, selected = false, rank, dimmed = false }: Props) {
+  const big = selected || rank === 1;
+  const size = big ? 56 : 40;
   return (
     // Padding leaves room for the badge, which sits outside the circle.
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, dimmed && styles.dimmed]}>
       <View
         style={[
           styles.circle,
-          { width: size, height: size, borderRadius: size / 2, backgroundColor: selected ? colors.accent : colors.navy700 },
+          { width: size, height: size, borderRadius: size / 2, backgroundColor: big ? colors.accent : colors.navy700 },
         ]}
       >
-        <Icon name={getSport(sport).icon} size={selected ? 28 : 20} color={colors.white} />
+        {rank !== undefined ? (
+          <Text style={[styles.rank, { fontSize: big ? 22 : 16 }]} maxFontSizeMultiplier={1.2}>
+            {rank}
+          </Text>
+        ) : (
+          <Icon name={getSport(sport).icon} size={big ? 28 : 20} color={colors.white} />
+        )}
       </View>
-      {accessible ? (
+      {accessible && !dimmed ? (
         <View style={styles.badge}>
           <Icon name="wheelchair-accessibility" size={12} color={colors.yes} />
         </View>
@@ -38,6 +49,7 @@ export function VenuePin({ sport, accessible = false, selected = false }: Props)
 
 const styles = StyleSheet.create({
   wrap: { padding: 6 },
+  dimmed: { opacity: 0.35 },
   circle: {
     alignItems: "center",
     justifyContent: "center",
@@ -49,6 +61,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
   },
+  rank: { color: colors.white, fontWeight: "800" },
   badge: {
     position: "absolute",
     top: 0,

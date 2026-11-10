@@ -111,3 +111,26 @@ export function useTodayGroup(venueId: string | null): Group | null {
     );
   }, [data, now]);
 }
+
+export type UpcomingGroup = { venueId: string; startsAt: string; beginnerFriendly: boolean; adaptive: boolean };
+
+/** Upcoming, not cancelled Groups by Venue (for ranking). */
+export function useUpcomingGroupsByVenue(): Map<string, UpcomingGroup[]> {
+  const { data } = useLiveQuery(
+    db
+      .select({ venueId: groups.venueId, startsAt: groups.startsAt, beginnerFriendly: groups.beginnerFriendly, adaptive: groups.adaptive })
+      .from(groups)
+      .where(eq(groups.cancelled, false)),
+  );
+  const now = useNow();
+  return useMemo(() => {
+    const map = new Map<string, UpcomingGroup[]>();
+    for (const g of data) {
+      if (new Date(g.startsAt).getTime() < now.getTime()) continue;
+      const list = map.get(g.venueId);
+      if (list) list.push(g);
+      else map.set(g.venueId, [g]);
+    }
+    return map;
+  }, [data, now]);
+}

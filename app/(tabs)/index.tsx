@@ -1,17 +1,23 @@
-import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
+import BottomSheet, { BottomSheetScrollView, BottomSheetView } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from "react-native-maps";
+import { Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useActivePlayer } from "@/data/hooks";
 import { usePlayerLocation } from "@/data/location";
-import { useTodayGroup, useVenueViews, type VenueView } from "@/data/venues";
+import { EXAMPLE_SEARCHES, parseSearch, type ParsedSearch } from "@/data/search";
+import { useTodayGroup, useUpcomingGroupsByVenue, useVenueViews, type VenueView } from "@/data/venues";
 import { getSport } from "@/domain/catalog";
+import type { LatLng } from "@/domain/distance";
+import { rankVenues, type RankedResult } from "@/domain/ranking";
+import { filtersToChips, hasAnyFilter, resolveOrigin, type SearchFilters } from "@/domain/search";
 import { groupButtonLabel } from "@/domain/venueText";
 import { Chip } from "@/ui/components/Chip";
 import { Icon } from "@/ui/components/Icon";
+import { ResultRow } from "@/ui/components/ResultRow";
+import { SearchBar } from "@/ui/components/SearchBar";
 import { VenueCard } from "@/ui/components/VenueCard";
 import { VenuePin } from "@/ui/components/VenuePin";
 import { mapStyle } from "@/ui/mapStyle";
@@ -20,7 +26,7 @@ import { colors, minTouch, radius, shadow, space, type } from "@/ui/tokens";
 
 type ChipKey = "basketball" | "accessible" | "lit" | "openNow";
 
-const CHIPS: { key: ChipKey; label: string; icon: string; iconColor?: string }[] = [
+const QUICK_CHIPS: { key: ChipKey; label: string; icon: string; iconColor?: string }[] = [
   { key: "basketball", label: "Basketball", icon: "basketball" },
   { key: "accessible", label: "Accessible", icon: "wheelchair-accessibility", iconColor: colors.yes },
   { key: "lit", label: "Lit", icon: "lightbulb-outline", iconColor: colors.accent },
@@ -28,9 +34,10 @@ const CHIPS: { key: ChipKey; label: string; icon: string; iconColor?: string }[]
 ];
 
 const PITCH = 50;
+const RESULT_SNAPS = [150, "50%", "88%"];
 
-// Local filters until the AI search arrives (slice 2). "Accessible" only counts Player-confirmed Yes.
-function passes(v: VenueView, on: Record<ChipKey, boolean>): boolean {
+// Quick chips (no search running). "Accessible" only counts Player-confirmed Yes (ADR-0005).
+function passesQuick(v: VenueView, on: Record<ChipKey, boolean>): boolean {
   if (on.basketball && !v.sports.includes("basketball")) return false;
   if (on.accessible && !v.accessible) return false;
   if (on.lit && !v.lit) return false;
@@ -38,34 +45,106 @@ function passes(v: VenueView, on: Record<ChipKey, boolean>): boolean {
   return true;
 }
 
+type Search = { sentence: string; parser: ParsedSearch["parser"]; filters: SearchFilters; mapCenter: LatLng };
+
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
-  const sheetRef = useRef<BottomSheet>(null);
+  const cardRef = useRef<BottomSheet>(null);
+  const resultsRef = useRef<BottomSheet>(null);
   const location = usePlayerLocation();
   const player = useActivePlayer();
-  const venues = useVenueViews(location.origin);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [on, setOn] = useState<Record<ChipKey, boolean>>({ basketball: false, accessible: false, lit: false, openNow: false });
+  const groupsByVenue = useUpcomingGroupsByVenue();
 
-  const visible = useMemo(() => venues.filter((v) => passes(v, on)), [venues, on]);
-  const selected = venues.find((v) => v.id === selectedId) ?? null;
+  const [mapCenter, setMapCenter] = useState<LatLng>(location.origin);
+  const [text, setText] = useState("");
+  const [focused, setFocused] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState<Search | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [quick, setQuick] = useState<Record<ChipKey, boolean>>({ basketball: false, accessible: false, lit: false, openNow: false });
+
+  const homeLat = player?.homeLat ?? null;
+  const homeLng = player?.homeLng ?? null;
+  const workLat = player?.workLat ?? null;
+  const workLng = player?.workLng ?? null;
+  const originInfo = useMemo(() => {
+    if (!search) return { origin: location.origin };
+    const home = homeLat !== null && homeLng !== null ? { lat: homeLat, lng: homeLng } : null;
+    const work = workLat !== null && workLng !== null ? { lat: workLat, lng: workLng } : null;
+    // The map center is the one captured when the search ran, not the live one.
+    return resolveOrigin({ filters: search.filters, device: location.origin, mapCenter: search.mapCenter, home, work });
+  }, [search, location.origin, homeLat, homeLng, workLat, workLng]);
+
+  const venues = useVenueViews(originInfo.origin);
+  const results: RankedResult[] = useMemo(() => {
+    if (!search) return [];
+    const rankable = venues.map((v) => ({ ...v, groups: groupsByVenue.get(v.id) ?? [] }));
+    return rankVenues(rankable, search.filters, { origin: originInfo.origin, needs: player?.needs ?? [], now: new Date() });
+  }, [search, venues, groupsByVenue, originInfo.origin, player?.needs]);
+  const rankById = useMemo(() => new Map(results.map((r) => [r.venueId, r.rank])), [results]);
+  const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
+
+  const shown = search ? venues : venues.filter((v) => passesQuick(v, quick));
+  const selected = selectedId ? (venueById.get(selectedId) ?? null) : null;
   const todayGroup = useTodayGroup(selectedId);
 
   // Once the Player's position is known (and in the Boston area), fly there.
   useEffect(() => {
     if (!location.usingDevice) return;
-    mapRef.current?.animateCamera(
-      { center: { latitude: location.origin.lat, longitude: location.origin.lng }, pitch: PITCH },
-      { duration: 800 },
-    );
+    mapRef.current?.animateCamera({ center: { latitude: location.origin.lat, longitude: location.origin.lng }, pitch: PITCH }, { duration: 800 });
   }, [location.usingDevice, location.origin]);
+
+  // Show the results sheet while a search is on, and fly to the top result.
+  const topId = results[0]?.venueId;
+  useEffect(() => {
+    if (!search) {
+      resultsRef.current?.close();
+      return;
+    }
+    resultsRef.current?.snapToIndex(1);
+    const top = topId ? venueById.get(topId) : null;
+    if (top) mapRef.current?.animateCamera({ center: { latitude: top.lat, longitude: top.lng }, pitch: PITCH, zoom: 13.5, altitude: 3500 }, { duration: 700 });
+    // Only when a new search starts or its top result changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, topId]);
+
+  const runSearch = async (sentence: string) => {
+    const s = sentence.trim();
+    if (!s) return;
+    Keyboard.dismiss();
+    setText(s);
+    setFocused(false);
+    setLoading(true);
+    setSelectedId(null);
+    cardRef.current?.close();
+    const parsed = await parseSearch(s);
+    setLoading(false);
+    setSearch({ sentence: s, mapCenter, ...parsed });
+  };
+
+  const clearSearch = () => {
+    setText("");
+    setSearch(null);
+    setSelectedId(null);
+    cardRef.current?.close();
+  };
+
+  const removeChip = (remove: (f: SearchFilters) => SearchFilters) => {
+    if (!search) return;
+    const next = remove(search.filters);
+    if (!hasAnyFilter(next)) clearSearch();
+    else setSearch({ ...search, filters: next });
+  };
 
   const select = (v: VenueView) => {
     setSelectedId(v.id);
     mapRef.current?.animateCamera({ center: { latitude: v.lat, longitude: v.lng }, pitch: PITCH }, { duration: 500 });
-    sheetRef.current?.snapToIndex(0);
+    cardRef.current?.snapToIndex(0);
   };
+
+  const onRegion = (r: Region) => setMapCenter({ lat: r.latitude, lng: r.longitude });
+  const chips = search ? filtersToChips(search.filters) : [];
 
   return (
     <View style={styles.screen}>
@@ -81,6 +160,7 @@ export default function MapScreen() {
           zoom: 15,
           altitude: 1200,
         }}
+        onRegionChangeComplete={onRegion}
         showsBuildings
         showsUserLocation={location.usingDevice}
         showsMyLocationButton={false}
@@ -91,55 +171,134 @@ export default function MapScreen() {
         toolbarEnabled={false}
         mapPadding={{ top: insets.top + 120, right: 0, bottom: 0, left: 0 }}
       >
-        {visible.map((v) => (
-          <VenueMarker
-            key={`${v.id}-${v.id === selectedId}-${v.accessible}`}
-            venue={v}
-            selected={v.id === selectedId}
-            onPress={() => select(v)}
-          />
-        ))}
+        {shown.map((v) => {
+          const rank = rankById.get(v.id);
+          const dimmed = search !== null && rank === undefined;
+          return (
+            <VenueMarker
+              key={`${v.id}-${v.id === selectedId}-${v.accessible}-${rank ?? "x"}-${dimmed}`}
+              venue={v}
+              selected={v.id === selectedId}
+              rank={rank}
+              dimmed={dimmed}
+              onPress={() => select(v)}
+            />
+          );
+        })}
       </MapView>
 
       {/* Search bar and chips float over the map. */}
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
-        <View
-          style={styles.search}
-          accessible
-          accessibilityRole="search"
-          accessibilityLabel="Search, coming soon"
-          accessibilityHint="AI search arrives in the next version"
-        >
-          <Icon name="magnify" size={22} color={colors.inkMuted} />
-          <Text style={styles.searchText} numberOfLines={1}>
-            Ask: lit court open after 8 pm…
-          </Text>
-          <View style={styles.wand}>
-            <Icon name="magic-staff" size={18} color={colors.white} />
+        <SearchBar
+          value={text}
+          onChangeText={setText}
+          onSubmit={() => runSearch(text)}
+          onClear={clearSearch}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          loading={loading}
+        />
+
+        {focused && text.length === 0 ? (
+          <View style={styles.examples}>
+            <Text style={styles.examplesTitle}>Try</Text>
+            {EXAMPLE_SEARCHES.map((s) => (
+              <Pressable
+                key={s}
+                onPress={() => runSearch(s)}
+                accessibilityRole="button"
+                accessibilityLabel={`Search: ${s}`}
+                style={({ pressed }) => [styles.example, pressed && { opacity: 0.6 }]}
+              >
+                <Icon name="magic-staff" size={16} color={colors.navy700} />
+                <Text style={styles.exampleText}>{s}</Text>
+              </Pressable>
+            ))}
           </View>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {CHIPS.map((c) => (
-            <Chip
-              key={c.key}
-              label={c.label}
-              icon={c.icon}
-              iconColor={c.iconColor}
-              selected={on[c.key]}
-              onPress={() => setOn((s) => ({ ...s, [c.key]: !s[c.key] }))}
-              accessibilityLabel={`Filter: ${c.label}`}
-            />
-          ))}
+        ) : null}
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+          {search
+            ? chips.map((c) => (
+                <Chip
+                  key={c.id}
+                  label={`${c.label}  ✕`}
+                  icon={c.icon}
+                  selected
+                  onPress={() => removeChip(c.remove)}
+                  accessibilityLabel={`Remove filter: ${c.label}`}
+                />
+              ))
+            : QUICK_CHIPS.map((c) => (
+                <Chip
+                  key={c.key}
+                  label={c.label}
+                  icon={c.icon}
+                  iconColor={c.iconColor}
+                  selected={quick[c.key]}
+                  onPress={() => setQuick((s) => ({ ...s, [c.key]: !s[c.key] }))}
+                  accessibilityLabel={`Filter: ${c.label}`}
+                />
+              ))}
         </ScrollView>
-        {visible.length === 0 ? (
-          <View style={styles.empty} accessibilityLiveRegion="polite">
-            <Text style={styles.emptyText}>No Venues match these filters</Text>
+
+        {search ? (
+          <View style={styles.understood} accessibilityLiveRegion="polite">
+            <View style={styles.understoodPill}>
+              <Icon name={search.parser === "ai" ? "robot-outline" : "wifi-off"} size={14} color={colors.navy700} />
+              <Text style={styles.understoodText}>{search.parser === "ai" ? "Understood by AI" : "Understood offline"}</Text>
+            </View>
+            {originInfo.note ? (
+              <View style={styles.understoodPill}>
+                <Icon name="information-outline" size={14} color={colors.partialText} />
+                <Text style={[styles.understoodText, { color: colors.partialText }]}>{originInfo.note}</Text>
+              </View>
+            ) : null}
+            {chips.length === 0 ? (
+              <View style={styles.understoodPill}>
+                <Text style={styles.understoodText}>No requirement understood: showing everything near you</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : shown.length === 0 ? (
+          <View style={styles.understood} accessibilityLiveRegion="polite">
+            <View style={styles.understoodPill}>
+              <Text style={styles.understoodText}>No Venues match these filters</Text>
+            </View>
           </View>
         ) : null}
       </View>
 
       <BottomSheet
-        ref={sheetRef}
+        ref={resultsRef}
+        index={-1}
+        snapPoints={RESULT_SNAPS}
+        enableDynamicSizing={false}
+        backgroundStyle={styles.sheetBg}
+        handleIndicatorStyle={styles.handle}
+      >
+        <View style={styles.resultsHeader}>
+          <Text style={styles.resultsTitle} accessibilityRole="header">
+            {results.length === 0 ? "No results" : `${results.length} ${results.length === 1 ? "result" : "results"}`}
+          </Text>
+          <Pressable onPress={clearSearch} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.clearBtn}>
+            <Text style={styles.clearText}>Clear</Text>
+          </Pressable>
+        </View>
+        <BottomSheetScrollView contentContainerStyle={styles.resultsList}>
+          {results.length === 0 ? (
+            <Text style={styles.emptyText}>No Venue meets every requirement. Remove a filter above to see more.</Text>
+          ) : (
+            results.map((r) => {
+              const v = venueById.get(r.venueId);
+              return v ? <ResultRow key={r.venueId} result={r} name={v.name} onPress={() => select(v)} /> : null;
+            })
+          )}
+        </BottomSheetScrollView>
+      </BottomSheet>
+
+      <BottomSheet
+        ref={cardRef}
         index={-1}
         enablePanDownToClose
         onClose={() => setSelectedId(null)}
@@ -163,62 +322,59 @@ export default function MapScreen() {
   );
 }
 
+type MarkerProps = { venue: VenueView; selected: boolean; rank?: number; dimmed: boolean; onPress: () => void };
+
 /** A Venue pin. Android snapshots custom markers, so it tracks view changes only briefly after mount. */
-function VenueMarker({ venue, selected, onPress }: { venue: VenueView; selected: boolean; onPress: () => void }) {
+function VenueMarker({ venue, selected, rank, dimmed, onPress }: MarkerProps) {
   const [tracks, setTracks] = useState(true);
   useEffect(() => {
     const t = setTimeout(() => setTracks(false), 800);
     return () => clearTimeout(t);
   }, []);
   const sport = venue.sports[0];
+  const label = [venue.name, getSport(sport).label, rank ? `result ${rank}` : null, dimmed ? "not a match" : null, venue.accessible ? "accessible for you" : null]
+    .filter(Boolean)
+    .join(", ");
   return (
     <Marker
       coordinate={{ latitude: venue.lat, longitude: venue.lng }}
       onPress={onPress}
       tracksViewChanges={tracks}
       anchor={{ x: 0.5, y: 0.5 }}
-      zIndex={selected ? 10 : 1}
-      accessibilityLabel={`${venue.name}, ${getSport(sport).label}${venue.accessible ? ", accessible for you" : ""}`}
+      zIndex={selected ? 100 : rank ? 50 - rank : dimmed ? 0 : 1}
+      accessibilityLabel={label}
     >
-      <VenuePin sport={sport} accessible={venue.accessible} selected={selected} />
+      <VenuePin sport={sport} accessible={venue.accessible} selected={selected} rank={rank} dimmed={dimmed} />
     </Marker>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  top: { position: "absolute", left: 0, right: 0, top: 0, gap: space.md },
-  search: {
-    marginHorizontal: space.lg,
-    minHeight: 52,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+  top: { position: "absolute", left: 0, right: 0, top: 0, gap: space.sm },
+  examples: { marginHorizontal: space.lg, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md, gap: 2, ...shadow.card },
+  examplesTitle: { ...type.label, color: colors.inkMuted, marginBottom: space.xs },
+  example: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: minTouch },
+  exampleText: { ...type.small, color: colors.ink, flex: 1 },
+  chips: { paddingHorizontal: space.lg, gap: space.sm, paddingVertical: space.xs },
+  understood: { paddingHorizontal: space.lg, flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  understoodPill: {
     flexDirection: "row",
     alignItems: "center",
-    paddingLeft: space.lg,
-    paddingRight: 6,
-    gap: space.sm,
-    ...shadow.card,
-  },
-  searchText: { ...type.body, color: colors.inkMuted, flex: 1 },
-  wand: {
-    width: minTouch - 4,
-    height: minTouch - 4,
-    borderRadius: (minTouch - 4) / 2,
-    backgroundColor: colors.navy700,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chips: { paddingHorizontal: space.lg, gap: space.sm, paddingVertical: space.xs },
-  empty: {
-    alignSelf: "center",
+    gap: 4,
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: 4,
     ...shadow.card,
   },
-  emptyText: { ...type.small, color: colors.ink },
+  understoodText: { ...type.caption, fontWeight: "600", color: colors.navy700, flexShrink: 1 },
   sheetBg: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
   handle: { backgroundColor: colors.line, width: 40 },
+  resultsHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.lg },
+  resultsTitle: { ...type.h2, color: colors.ink },
+  clearBtn: { minHeight: minTouch, justifyContent: "center", paddingHorizontal: space.sm },
+  clearText: { ...type.body, fontWeight: "600", color: colors.navy700 },
+  resultsList: { paddingHorizontal: space.lg, paddingBottom: space.xxl },
+  emptyText: { ...type.body, color: colors.inkMuted, paddingVertical: space.lg },
 });
