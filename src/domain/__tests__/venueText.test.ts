@@ -69,3 +69,13 @@ describe("groupButtonLabel", () => {
     expect(groupButtonLabel(null)).toBe("Start a group");
   });
 });
+
+describe("groupButtonLabel with the Player's status", () => {
+  const g = { title: "Pick-up basketball", startsAt: "2026-11-10T23:00:00.000Z" };
+  it("follows Join / Waitlist / Going / Organizer", () => {
+    expect(groupButtonLabel(g, "waitlist")).toBe("Waitlist · 6 PM pick-up");
+    expect(groupButtonLabel(g, "going")).toBe("Going ✓ · 6 PM pick-up");
+    expect(groupButtonLabel(g, "organizer")).toBe("Organizer · 6 PM pick-up");
+    expect(groupButtonLabel(g, "closed")).toBe("Start a group");
+  });
+});

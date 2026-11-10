@@ -84,9 +84,24 @@ export function directionsUrl(target: DirectionsTarget, dest: { lat: number; lng
 }
 
 /** Venue card button: "Join · 6 PM pick-up" when a Group is on today, else "Start a group". */
-export function groupButtonLabel(group: { title: string; startsAt: string } | null): string {
-  if (!group) return "Start a group";
+export function groupButtonLabel(
+  group: { title: string; startsAt: string } | null,
+  button: "join" | "waitlist" | "going" | "onWaitlist" | "organizer" | "closed" = "join",
+): string {
+  if (!group || button === "closed") return "Start a group";
   const p = nyParts(new Date(group.startsAt));
   const time = formatTime(p.hour * 60 + p.minute);
-  return /^pick-up/i.test(group.title) ? `Join · ${time} pick-up` : `Join · ${time}`;
+  const what = /^pick-up/i.test(group.title) ? `${time} pick-up` : time;
+  switch (button) {
+    case "join":
+      return `Join · ${what}`;
+    case "waitlist":
+      return `Waitlist · ${what}`;
+    case "going":
+      return `Going ✓ · ${what}`;
+    case "onWaitlist":
+      return `On Waitlist · ${what}`;
+    case "organizer":
+      return `Organizer · ${what}`;
+  }
 }
