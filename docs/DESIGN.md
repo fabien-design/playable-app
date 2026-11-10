@@ -45,7 +45,7 @@ System font (SF Pro on iOS, Roboto on Android), so nothing to load. Scale: Title
 - **Button**: `primary` (navy700 fill, white text, radius pill, height 48), `secondary` (white, 1.5 px navy700 border, navy text), `muted` (Waitlist: grey-blue fill `#BAC8D3`, navy900 text). Icon optional on the left (Directions arrow).
 - **Chip**: pill, height 36, white with shadow when off, navy700 with white text when on, leading icon (sport, wheelchair, bulb, clock).
 - **Pill**: small static tag. Variants: `info` (navy100 + navy text), `open` (yesBg + yes text, "Open · till 10 PM"), `level` (partialBg + partialText, "Level 2"), `beginner` (yesBg).
-- **Pictogram**: 48 pt circle, 2 px border and icon in the state color, light fill of the state bg; a 16 pt corner badge (✓ check, ◐ half, ✕, ?). Unverified = grey dashed border. Label below in Caption, max 2 lines. Size variants: `lg` (Venue sheet grid, 4 per row), `sm` (36 pt, on the venue card, no label).
+- **Pictogram**: 48 pt circle, 2 px border and icon in the state color, light fill of the state bg; a 16 pt corner badge (✓ check, ◐ half, ✕, ?). Unverified = grey dashed border. An estimated Yes (no recent Player Confirmation) = green dashed border, labelled "Yes (estimated)". Label below in Caption, max 2 lines. Size variants: `lg` (Venue sheet grid, 4 per row), `sm` (36 pt, on the venue card, no label).
 - **StateLegend**: "● Yes ● Partial ● No ● Unverified" in Caption with colored dots and words.
 - **ConfidenceBar**: 5 rounded segments (filled = yes color), followed by "Confirmed 3 days ago by 4 players". 0 confirmations: "Not confirmed yet".
 - **VenuePin**: 40 pt navy circle with a white sport icon and a white ring; optional 18 pt green wheelchair badge top-right; `selected` = 56 pt, accent orange.

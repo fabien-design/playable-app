@@ -7,7 +7,7 @@ This repo starts with docs only. Claude Code builds the app slice by slice.
 ## Start
 
 1. Create the GitHub repo `playable-app`, push these files to `main`.
-2. Install on Ubuntu: Node 20+ (LTS), Git, Android Studio (emulator), and the **Expo Go** app on your phone.
+2. Install on Windows or Ubuntu: Node 20+ (LTS), Git, Android Studio (emulator), and the **Expo Go** app on your phone.
 3. Open the folder in Claude Code and say:
    > Read CLAUDE.md, then implement docs/slices/00-scaffold.md on a new branch slice/0-scaffold and open a PR.
 4. Review, merge, and continue with the next slice in `docs/slices/README.md`.
