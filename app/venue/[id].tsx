@@ -50,7 +50,6 @@ export default function VenueSheetScreen() {
   }
 
   const s = venue.summary;
-  const soon = (what: string) => Alert.alert(what, "This arrives in a later version of the demo.");
   const playedHere = () => {
     if (!player) return;
     const r = startCheckin(player.id, venue.id);
@@ -112,7 +111,7 @@ export default function VenueSheetScreen() {
               <Button label="I played here" onPress={playedHere} accessibilityHint="Checks you in for 20 points and asks up to 3 quick questions" />
             </View>
             <View style={styles.button}>
-              <Button label="Report a problem" variant="secondary" onPress={() => soon("Report a problem")} />
+              <Button label="Report a problem" variant="secondary" onPress={() => router.push({ pathname: "/correction/[venueId]", params: { venueId: venue.id } })} accessibilityHint="Tell us a fact shown here is wrong or out of date" />
             </View>
           </View>
 

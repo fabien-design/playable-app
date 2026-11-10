@@ -25,6 +25,7 @@ export const HALF_LIFE_DAYS = 90;
 export const STATE_THRESHOLD = 0.45;
 export const VERIFIED_WITHIN_DAYS = 180;
 export const RECENT_PLAYERS_DAYS = 90;
+export const CORRECTION_OVERRIDE_DAYS = 90;
 const DAY_MS = 86_400_000;
 
 export type FieldStatus = {
@@ -85,6 +86,12 @@ export function computeStatus(observations: readonly ObservationInput[], now: Da
     .filter((o) => isConfirmer(o) && ageDays(o.observedAt, now) <= VERIFIED_WITHIN_DAYS)
     .sort((a, b) => b.observedAt.localeCompare(a.observedAt));
   const verified = confirmations.length > 0;
+
+  // ADR-0007: a recent Correction that disagrees with a state no Player confirmed makes it Unverified.
+  const contradicted = observations.some(
+    (o) => o.source === "correction" && o.value !== top && ageDays(o.observedAt, now) <= CORRECTION_OVERRIDE_DAYS,
+  );
+  if (!verified && contradicted) return UNVERIFIED(observations.length, Math.min(confidence, STATE_THRESHOLD - 0.01));
 
   const weightBySource = new Map<ObservationSource, number>();
   for (const o of agreeing) weightBySource.set(o.source, (weightBySource.get(o.source) ?? 0) + weight(o, now));

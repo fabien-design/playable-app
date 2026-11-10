@@ -125,3 +125,28 @@ describe("meetsNeeds / requiredNeeds", () => {
     expect(meetsNeeds(all(status("yes", true)), [])).toBe(false);
   });
 });
+
+describe("a recent Correction against an unconfirmed state (ADR-0007)", () => {
+  const est = [obs({ value: "yes", source: "osm" }, 10), obs({ value: "yes", source: "city" }, 30)];
+
+  it("turns an estimated Yes Unverified, never a confident Yes", () => {
+    expect(computeStatus(est, NOW)).toMatchObject({ state: "yes", estimated: true });
+    const s = computeStatus([...est, obs({ value: "no", source: "correction" }, 0)], NOW);
+    expect(s.state).toBe("unverified");
+    expect(s.confidence).toBeLessThan(0.45);
+  });
+
+  it("lets the Correction's value win when it is the top value", () => {
+    const s = computeStatus([obs({ value: "yes", source: "osm" }, 200), obs({ value: "no", source: "correction" }, 0), obs({ value: "no", source: "correction" }, 1)], NOW);
+    expect(s.state).toBe("no");
+  });
+
+  it("does not override a fact Players confirmed", () => {
+    const confirmed = [obs({ value: "yes", source: "player" }, 2), obs({ value: "yes", source: "player", playerId: "player_sam" }, 5), obs({ value: "yes", source: "player", playerId: "player_luis" }, 8)];
+    expect(computeStatus([...confirmed, obs({ value: "no", source: "correction" }, 0)], NOW)).toMatchObject({ state: "yes", verified: true });
+  });
+
+  it("stops overriding after 90 days", () => {
+    expect(computeStatus([...est, obs({ value: "no", source: "correction" }, 95)], NOW).state).toBe("yes");
+  });
+});
