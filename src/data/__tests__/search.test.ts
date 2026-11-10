@@ -1,8 +1,8 @@
-import { clearMistralCache } from "@/ai/mistral";
+import { clearAiCache } from "@/ai/gemini";
 
 import { parseSearch } from "../search";
 
-beforeEach(() => clearMistralCache());
+beforeEach(() => clearAiCache());
 
 describe("parseSearch", () => {
   it('falls back to the offline parser when there is no key or no network', async () => {
@@ -18,7 +18,7 @@ describe("parseSearch", () => {
     const fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: async () => ({ choices: [{ message: { content: '{"sports":["tennis"],"lit":true}' } }] }),
+      json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ sports: ["tennis"], lit: true }) }] } }] }),
     });
     const r = await parseSearch("tennis with lights", { apiKey: "k", fetch });
     expect(r).toEqual({ parser: "ai", filters: { sports: ["tennis"], accessibility: [], lit: true } });
