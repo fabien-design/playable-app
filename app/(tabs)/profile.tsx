@@ -29,6 +29,9 @@ export default function ProfileScreen() {
           >
             <Text style={styles.link}>{`Dev: switch persona to ${isMaya ? "Alex" : "Maya"}`}</Text>
           </Pressable>
+          <Link href="/dev/ai-log" style={styles.link} accessibilityRole="link" accessibilityLabel="Open the AI log">
+            Dev: AI log
+          </Link>
           <Link href="/dev/components" style={styles.link} accessibilityRole="link" accessibilityLabel="Open the dev components screen">
             Dev: components screen
           </Link>

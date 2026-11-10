@@ -2,6 +2,7 @@
 // Only the search sentence is sent: never a name, location, profile or any other personal data.
 import type { SearchFilters } from "@/domain/search";
 
+import { logAi } from "./log";
 import { SYSTEM_PROMPT } from "./prompt";
 import { parseFilters } from "./searchFilters";
 
@@ -75,41 +76,72 @@ function answerText(body: GeminiBody): string | null {
   return text || null;
 }
 
-/** Filters for a sentence, from Gemini. Throws AiError on any problem (the caller falls back). */
+/** Gemini's own error message from a failed response, if any (e.g. "models/x is not found"). */
+async function errorMessage(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { error?: { status?: string; message?: string } };
+    return [body.error?.status, body.error?.message].filter(Boolean).join(": ").slice(0, 300);
+  } catch {
+    return "";
+  }
+}
+
+/** Filters for a sentence, from Gemini. Throws AiError on any problem (the caller falls back). Every call is logged. */
 export async function aiParse(sentence: string, deps: AiDeps = {}): Promise<SearchFilters> {
-  // Read exactly `process.env.EXPO_PUBLIC_…` so Expo can inline it at build time.
-  const key = deps.apiKey ?? process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-  if (!key) throw new AiError("no-key");
+  const started = Date.now();
+  const text = sentence.trim();
+  const model = deps.model ?? (process.env.EXPO_PUBLIC_GEMINI_MODEL || DEFAULT_GEMINI_MODEL);
+  let attempts = 0;
+  let httpStatus: number | undefined;
+  let rawAnswer: string | undefined;
 
-  const cacheKey = sentence.trim().toLowerCase();
-  const hit = cache.get(cacheKey);
-  if (hit) return hit;
-
-  const d: Resolved = {
-    fetch: deps.fetch ?? fetch,
-    key,
-    model: deps.model ?? (process.env.EXPO_PUBLIC_GEMINI_MODEL || DEFAULT_GEMINI_MODEL),
-    timeoutMs: deps.timeoutMs ?? TIMEOUT_MS,
+  const fail = (err: AiError): never => {
+    logAi({ kind: "ai-call", model, sentence: text, outcome: "error", durationMs: Date.now() - started, attempts, httpStatus, rawAnswer, error: `${err.reason}: ${err.message}` });
+    throw err;
   };
 
-  let res = await post(sentence.trim(), d);
+  // Read exactly `process.env.EXPO_PUBLIC_…` so Expo can inline it at build time.
+  const key = deps.apiKey ?? process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  if (!key) return fail(new AiError("no-key", "no EXPO_PUBLIC_GEMINI_API_KEY in .env"));
+
+  const cacheKey = text.toLowerCase();
+  const hit = cache.get(cacheKey);
+  if (hit) {
+    logAi({ kind: "ai-call", model, sentence: text, outcome: "cache", durationMs: 0, attempts: 0, filters: hit });
+    return hit;
+  }
+
+  const d: Resolved = { fetch: deps.fetch ?? fetch, key, model, timeoutMs: deps.timeoutMs ?? TIMEOUT_MS };
+  const send = async () => {
+    attempts++;
+    try {
+      const res = await post(text, d);
+      httpStatus = res.status;
+      return res;
+    } catch (e) {
+      return fail(e instanceof AiError ? e : new AiError("network", String(e)));
+    }
+  };
+
+  let res = await send();
   if (res.status === 429) {
     // Free tier rate limits: one retry.
     await wait(deps.retryDelayMs ?? RETRY_DELAY_MS);
-    res = await post(sentence.trim(), d);
-    if (res.status === 429) throw new AiError("rate-limited");
+    res = await send();
+    if (res.status === 429) return fail(new AiError("rate-limited", `HTTP 429 ${await errorMessage(res)}`.trim()));
   }
-  if (!res.ok) throw new AiError("http", `HTTP ${res.status}`);
+  if (!res.ok) return fail(new AiError("http", `HTTP ${res.status} ${await errorMessage(res)}`.trim()));
 
   let filters: SearchFilters | null = null;
   try {
-    const text = answerText((await res.json()) as GeminiBody);
-    filters = text ? parseFilters(JSON.parse(text)) : null;
+    rawAnswer = answerText((await res.json()) as GeminiBody) ?? undefined;
+    filters = rawAnswer ? parseFilters(JSON.parse(rawAnswer)) : null;
   } catch {
     filters = null;
   }
-  if (!filters) throw new AiError("invalid");
+  if (!filters) return fail(new AiError("invalid", rawAnswer ? "answer is not valid filters JSON" : "empty answer"));
 
   cache.set(cacheKey, filters);
+  logAi({ kind: "ai-call", model, sentence: text, outcome: "ok", durationMs: Date.now() - started, attempts, httpStatus, rawAnswer, filters });
   return filters;
 }
