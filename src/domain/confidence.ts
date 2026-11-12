@@ -1,5 +1,6 @@
 // Confidence of facts about a Venue (docs/DATA.md, "Confidence"). Pure functions.
-import { PICTOGRAM_KEYS, type FieldKey, type ObservationValue, type PictogramKey, type PictogramState } from "./catalog";
+import { HOURS_QUESTION, PICTOGRAM_KEYS, PICTOGRAMS, type FieldKey, type ObservationValue, type PictogramKey, type PictogramState } from "./catalog";
+import { nyParts } from "./time";
 
 export type ObservationSource = "player" | "manager" | "osm" | "city" | "demo" | "correction";
 
@@ -24,6 +25,7 @@ export const HALF_LIFE_DAYS = 90;
 export const STATE_THRESHOLD = 0.45;
 export const VERIFIED_WITHIN_DAYS = 180;
 export const RECENT_PLAYERS_DAYS = 90;
+export const CORRECTION_OVERRIDE_DAYS = 90;
 const DAY_MS = 86_400_000;
 
 export type FieldStatus = {
@@ -84,6 +86,12 @@ export function computeStatus(observations: readonly ObservationInput[], now: Da
     .filter((o) => isConfirmer(o) && ageDays(o.observedAt, now) <= VERIFIED_WITHIN_DAYS)
     .sort((a, b) => b.observedAt.localeCompare(a.observedAt));
   const verified = confirmations.length > 0;
+
+  // ADR-0007: a recent Correction that disagrees with a state no Player confirmed makes it Unverified.
+  const contradicted = observations.some(
+    (o) => o.source === "correction" && o.value !== top && ageDays(o.observedAt, now) <= CORRECTION_OVERRIDE_DAYS,
+  );
+  if (!verified && contradicted) return UNVERIFIED(observations.length, Math.min(confidence, STATE_THRESHOLD - 0.01));
 
   const weightBySource = new Map<ObservationSource, number>();
   for (const o of agreeing) weightBySource.set(o.source, (weightBySource.get(o.source) ?? 0) + weight(o, now));
@@ -158,4 +166,37 @@ export const DEFAULT_ACCESSIBLE_NEEDS: readonly PictogramKey[] = ["path", "entra
 
 export function requiredNeeds(playerNeeds: readonly PictogramKey[]): readonly PictogramKey[] {
   return playerNeeds.length > 0 ? playerNeeds : DEFAULT_ACCESSIBLE_NEEDS;
+}
+
+// ---- Targeted questions ----
+
+export const MAX_QUESTIONS = 3;
+const EVENING_HOUR = 17;
+
+/**
+ * The fields to ask about after a Check-in, best first (at most 3).
+ * priority = (1 − confidence) × judgeability², × 1.5 for the Player's Accessibility profile,
+ * × 1.4 for lighting after 5 PM (New York).
+ */
+export function pickQuestions(
+  summary: VenueConfidenceSummary,
+  needs: readonly PictogramKey[],
+  now: Date,
+  count = MAX_QUESTIONS,
+): FieldKey[] {
+  const evening = nyParts(now).hour >= EVENING_HOUR;
+  const candidates: { field: FieldKey; priority: number; order: number }[] = [
+    ...PICTOGRAMS.map((p, i) => ({ field: p.key as FieldKey, status: summary.pictograms[p.key], judge: p.judgeability, order: i })),
+    { field: "hours" as FieldKey, status: summary.hours, judge: HOURS_QUESTION.judgeability, order: PICTOGRAMS.length },
+  ].map(({ field, status, judge, order }) => {
+    let priority = (1 - status.confidence) * judge * judge;
+    if (field !== "hours" && needs.includes(field)) priority *= 1.5;
+    if (field === "lighting" && evening) priority *= 1.4;
+    return { field, priority, order };
+  });
+  return candidates
+    .filter((c) => c.priority > 0.01)
+    .sort((a, b) => b.priority - a.priority || a.order - b.order)
+    .slice(0, count)
+    .map((c) => c.field);
 }

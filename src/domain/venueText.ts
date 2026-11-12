@@ -105,3 +105,10 @@ export function groupButtonLabel(
       return `Organizer · ${what}`;
   }
 }
+
+/** The shown hours are in doubt: Players or a Correction said they're wrong, or the evidence is contradictory. */
+export function hoursMayBeWrong(hours: FieldStatus): boolean {
+  return hours.state === "no" || (hours.state === "unverified" && hours.observationCount > 0);
+}
+
+export const HOURS_DOUBT_TEXT = "Hours may be wrong";

@@ -196,3 +196,17 @@ export function filtersToChips(f: SearchFilters): FilterChip[] {
 export function hasAnyFilter(f: SearchFilters): boolean {
   return filtersToChips(f).length > 0;
 }
+
+/** The closest gazetteer place, to name a saved position ("near Kenmore"). */
+export function nearestPlaceName(at: LatLng): string {
+  let best = GAZETTEER[0];
+  let bestD = Infinity;
+  for (const p of GAZETTEER) {
+    const d = (p.at.lat - at.lat) ** 2 + ((p.at.lng - at.lng) * Math.cos((at.lat * Math.PI) / 180)) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  return best.name;
+}

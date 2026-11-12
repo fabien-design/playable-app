@@ -3,13 +3,16 @@ import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { startCheckin } from "@/data/checkins";
 import { eventPrefill, REPORT_REASONS, useEventViews, useGroupViews } from "@/data/groups";
 import { useActivePlayer } from "@/data/hooks";
+import { useVenueCorrections } from "@/data/corrections";
 import { usePlayerLocation } from "@/data/location";
 import { useNow, useVenueView } from "@/data/venues";
 import { getSport, PICTOGRAM_KEYS, type PictogramKey } from "@/domain/catalog";
 import { hoursToday } from "@/domain/hours";
-import { accessPills } from "@/domain/venueText";
+import { latestOutdated, outdatedLabel } from "@/domain/corrections";
+import { accessPills, HOURS_DOUBT_TEXT, hoursMayBeWrong } from "@/domain/venueText";
 import { Button } from "@/ui/components/Button";
 import { ConfidenceBar } from "@/ui/components/ConfidenceBar";
 import { EventCard } from "@/ui/components/EventCard";
@@ -38,6 +41,7 @@ export default function VenueSheetScreen() {
   const venueGroups = useGroupViews(location.origin, player?.id ?? null, { venueId: id });
   const venueEvents = useEventViews(location.origin, { venueId: id });
   const actions = useGroupActions(player?.id ?? null);
+  const outdated = latestOutdated(useVenueCorrections(id), now);
 
   if (!venue) {
     return (
@@ -49,7 +53,12 @@ export default function VenueSheetScreen() {
   }
 
   const s = venue.summary;
-  const soon = (what: string) => Alert.alert(what, "This arrives in a later version of the demo.");
+  const playedHere = () => {
+    if (!player) return;
+    const r = startCheckin(player.id, venue.id);
+    if (!r.ok) Alert.alert("Already checked in", r.error);
+    else router.push({ pathname: "/checkin/[venueId]", params: { venueId: venue.id, checkinId: r.checkinId, before: String(venue.summary.segments) } });
+  };
 
   return (
     <View style={styles.screen}>
@@ -62,6 +71,13 @@ export default function VenueSheetScreen() {
             {venue.name}
           </Text>
 
+          {outdated ? (
+            <View style={styles.warnBanner} accessible accessibilityRole="alert" accessibilityLabel={outdatedLabel(outdated.daysAgo)}>
+              <Icon name="alert-outline" size={18} color={colors.partialText} />
+              <Text style={styles.warnText}>{outdatedLabel(outdated.daysAgo)}</Text>
+            </View>
+          ) : null}
+
           <View style={styles.pills}>
             {venue.sports.map((k) => (
               <Pill key={k} label={getSport(k).label} />
@@ -73,7 +89,7 @@ export default function VenueSheetScreen() {
           </View>
 
           <View style={styles.facts}>
-            <Fact label="Hours" value={hoursToday(venue.schedule, now)} />
+            <Fact label="Hours" value={hoursToday(venue.schedule, now)} warning={hoursMayBeWrong(venue.summary.hours) ? HOURS_DOUBT_TEXT : undefined} />
             <Fact label="Surface" value={venue.surfaceLabel ?? "Not known"} />
             {venue.sportFact ? <Fact label={venue.sportFact.label} value={venue.sportFact.value} last /> : null}
           </View>
@@ -102,10 +118,10 @@ export default function VenueSheetScreen() {
 
           <View style={styles.buttons}>
             <View style={styles.button}>
-              <Button label="I played here" onPress={() => soon("I played here")} />
+              <Button label="I played here" onPress={playedHere} accessibilityHint="Checks you in for 20 points and asks up to 3 quick questions" />
             </View>
             <View style={styles.button}>
-              <Button label="Report a problem" variant="secondary" onPress={() => soon("Report a problem")} />
+              <Button label="Report a problem" variant="secondary" onPress={() => router.push({ pathname: "/correction/[venueId]", params: { venueId: venue.id } })} accessibilityHint="Tell us a fact shown here is wrong or out of date" />
             </View>
           </View>
 
@@ -189,11 +205,21 @@ export default function VenueSheetScreen() {
   );
 }
 
-function Fact({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
+function Fact({ label, value, last = false, warning }: { label: string; value: string; last?: boolean; warning?: string }) {
   return (
-    <View style={[styles.fact, !last && styles.factDivider]} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View
+      style={[styles.fact, !last && styles.factDivider]}
+      accessible
+      accessibilityLabel={`${label}: ${value}${warning ? `. ${warning}` : ""}`}
+    >
       <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue}>{value}</Text>
+      {warning ? (
+        <View style={styles.factWarn}>
+          <Icon name="alert-outline" size={14} color={colors.partialText} />
+          <Text style={styles.factWarnText}>{warning}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -232,6 +258,10 @@ const styles = StyleSheet.create({
   factDivider: { borderRightWidth: 1, borderColor: colors.line },
   factLabel: { ...type.label, color: colors.inkMuted },
   factValue: { ...type.body, fontWeight: "600", color: colors.ink },
+  factWarn: { flexDirection: "row", alignItems: "center", gap: 4 },
+  factWarnText: { ...type.caption, fontWeight: "600", color: colors.partialText },
+  warnBanner: { flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: colors.partialBg, borderRadius: radius.md, padding: space.md },
+  warnText: { ...type.small, fontWeight: "600", color: colors.partialText, flex: 1 },
   sectionHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
   h2: { ...type.h2, color: colors.ink },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: space.lg },
