@@ -199,6 +199,7 @@ export default function VenueSheetScreen() {
         pictogram={detail}
         status={detail ? s.pictograms[detail] : null}
         now={now}
+        venueId={id}
         onClose={() => setDetail(null)}
       />
     </View>
