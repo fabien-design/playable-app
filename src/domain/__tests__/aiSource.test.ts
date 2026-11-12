@@ -10,8 +10,19 @@ const ai = (days: number, extra: Record<string, unknown> = {}) =>
   obs({ field: "path", value: "yes", source: "ai", observedAt: daysAgo(days), ...extra });
 
 describe("ai observation source", () => {
-  it("has weight 0.5", () => {
-    expect((SOURCE_WEIGHT as Record<string, number>).ai === 0.5).toBe(true);
+  it("has weight 0.8", () => {
+    expect((SOURCE_WEIGHT as Record<string, number>).ai === 0.8).toBe(true);
+  });
+
+  it("a single fresh ai yes is estimated yes, not verified, with source text", () => {
+    const s = computeStatus([ai(0, { sourceName: "boston.gov" })], now);
+    expect(s.state === "yes" && s.estimated && !s.verified).toBe(true);
+    expect(statusSourceText(s, now) === "Estimated by AI from boston.gov").toBe(true);
+  });
+
+  it("a single ai yes observed 60 days ago is unverified (decay)", () => {
+    const s = computeStatus([ai(60)], now);
+    expect(s.state === "unverified").toBe(true);
   });
 
   it("two recent ai yes give estimated yes, never verified, top source ai", () => {

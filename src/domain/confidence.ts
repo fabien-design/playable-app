@@ -20,7 +20,7 @@ export const SOURCE_WEIGHT: Record<ObservationSource, number> = {
   osm: 0.6,
   demo: 0.6,
   correction: 1.0,
-  ai: 0.5,
+  ai: 0.8,
 };
 
 export const HALF_LIFE_DAYS = 90;
