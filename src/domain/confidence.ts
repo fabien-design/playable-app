@@ -1,5 +1,6 @@
 // Confidence of facts about a Venue (docs/DATA.md, "Confidence"). Pure functions.
-import { PICTOGRAM_KEYS, type FieldKey, type ObservationValue, type PictogramKey, type PictogramState } from "./catalog";
+import { HOURS_QUESTION, PICTOGRAM_KEYS, PICTOGRAMS, type FieldKey, type ObservationValue, type PictogramKey, type PictogramState } from "./catalog";
+import { nyParts } from "./time";
 
 export type ObservationSource = "player" | "manager" | "osm" | "city" | "demo" | "correction";
 
@@ -158,4 +159,37 @@ export const DEFAULT_ACCESSIBLE_NEEDS: readonly PictogramKey[] = ["path", "entra
 
 export function requiredNeeds(playerNeeds: readonly PictogramKey[]): readonly PictogramKey[] {
   return playerNeeds.length > 0 ? playerNeeds : DEFAULT_ACCESSIBLE_NEEDS;
+}
+
+// ---- Targeted questions ----
+
+export const MAX_QUESTIONS = 3;
+const EVENING_HOUR = 17;
+
+/**
+ * The fields to ask about after a Check-in, best first (at most 3).
+ * priority = (1 − confidence) × judgeability², × 1.5 for the Player's Accessibility profile,
+ * × 1.4 for lighting after 5 PM (New York).
+ */
+export function pickQuestions(
+  summary: VenueConfidenceSummary,
+  needs: readonly PictogramKey[],
+  now: Date,
+  count = MAX_QUESTIONS,
+): FieldKey[] {
+  const evening = nyParts(now).hour >= EVENING_HOUR;
+  const candidates: { field: FieldKey; priority: number; order: number }[] = [
+    ...PICTOGRAMS.map((p, i) => ({ field: p.key as FieldKey, status: summary.pictograms[p.key], judge: p.judgeability, order: i })),
+    { field: "hours" as FieldKey, status: summary.hours, judge: HOURS_QUESTION.judgeability, order: PICTOGRAMS.length },
+  ].map(({ field, status, judge, order }) => {
+    let priority = (1 - status.confidence) * judge * judge;
+    if (field !== "hours" && needs.includes(field)) priority *= 1.5;
+    if (field === "lighting" && evening) priority *= 1.4;
+    return { field, priority, order };
+  });
+  return candidates
+    .filter((c) => c.priority > 0.01)
+    .sort((a, b) => b.priority - a.priority || a.order - b.order)
+    .slice(0, count)
+    .map((c) => c.field);
 }

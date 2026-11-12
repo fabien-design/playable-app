@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { startCheckin } from "@/data/checkins";
 import { eventPrefill, REPORT_REASONS, useEventViews, useGroupViews } from "@/data/groups";
 import { useActivePlayer } from "@/data/hooks";
 import { usePlayerLocation } from "@/data/location";
@@ -50,6 +51,12 @@ export default function VenueSheetScreen() {
 
   const s = venue.summary;
   const soon = (what: string) => Alert.alert(what, "This arrives in a later version of the demo.");
+  const playedHere = () => {
+    if (!player) return;
+    const r = startCheckin(player.id, venue.id);
+    if (!r.ok) Alert.alert("Already checked in", r.error);
+    else router.push({ pathname: "/checkin/[venueId]", params: { venueId: venue.id, checkinId: r.checkinId, before: String(venue.summary.segments) } });
+  };
 
   return (
     <View style={styles.screen}>
@@ -102,7 +109,7 @@ export default function VenueSheetScreen() {
 
           <View style={styles.buttons}>
             <View style={styles.button}>
-              <Button label="I played here" onPress={() => soon("I played here")} />
+              <Button label="I played here" onPress={playedHere} accessibilityHint="Checks you in for 20 points and asks up to 3 quick questions" />
             </View>
             <View style={styles.button}>
               <Button label="Report a problem" variant="secondary" onPress={() => soon("Report a problem")} />
