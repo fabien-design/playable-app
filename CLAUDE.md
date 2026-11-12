@@ -1,6 +1,6 @@
 # CLAUDE.md: Playable
 
-Playable is a mobile app (iOS + Android) for the *Terrains pour tous* project: a smart sports map for Massachusetts that tells a Player **where to play, who to play with, and whether the Venue is really accessible**, for every sport, adaptive sports included. This repo is a **demo prototype**: it runs fully on the phone with fictional data.
+Playable is a mobile app (iOS + Android) for the *Terrains pour tous* project: a smart sports map for Massachusetts that tells a Player **where to play, who to play with, and whether the Venue is really accessible**, for every sport, adaptive sports included. This repo is a **demo prototype**: it runs fully on the phone with real Venues (demo accessibility statuses) and fictional Players and Groups.
 
 ## Read first, every session
 
@@ -31,7 +31,7 @@ Install native-ish packages with `npx expo install <pkg>` (it picks versions mat
 - **Never send personal data to the AI.** Only the search sentence.
 - **US conventions in the UI**: English only, miles, 12-hour clock ("6:00 PM"), dates and "today" computed in `America/New_York`, whatever the phone's timezone.
 - **Accessibility of the app itself**: every pictogram and state has an icon **and** a text label (never color alone); every touchable has an `accessibilityLabel`; touch targets ≥ 44 pt; support Dynamic Type (no fixed heights on text containers).
-- **Demo data is fictional** (Venue, Player, charity and organization names). Never invent real organizations as partners.
+- **Demo data**: Players, Groups, charities and Sponsors are fictional; Venues are real (ADR-0008) with demo-generated accessibility statuses. Never invent real organizations as partners.
 - Screens never import from `src/db` directly: they go through `src/data/` (repositories and hooks). That's what will let a real backend replace SQLite later.
 
 ## Project layout (target)

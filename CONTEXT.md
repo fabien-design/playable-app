@@ -103,3 +103,7 @@ _Avoid_: Cashback, payout
 **Sponsor**:
 An organization (adaptive sport, health, sports equipment) that pays to reach Players and funds Donations.
 _Avoid_: Advertiser, partner (too vague)
+
+**Source**:
+Where a fact about a Venue comes from: a Player, a Correction, or a public page read by AI, always shown with the fact.
+_Avoid_: reference, citation
