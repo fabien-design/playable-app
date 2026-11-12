@@ -13,7 +13,7 @@ type Source = {
   address: string;
   lat: number;
   lng: number;
-  pages: { url: string; kind: string; name: string }[];
+  pages: { url: string; kind: string; name: string; ai?: boolean }[];
 };
 
 const sources: Source[] = JSON.parse(
@@ -83,9 +83,10 @@ describe("scripts/ingest.ts (fixture mode)", () => {
     const withFacts = def.out.venues.filter((v: any) => v.facts?.length > 0);
     expect(withFacts).toHaveLength(1);
     const src = sources.find((s) => s.id === withFacts[0].id)!;
-    const firstHtml = src.pages.find((p) => p.kind === "html")!;
+    const flagged = src.pages.find((p) => p.ai === true)!;
+    expect(flagged).toBeDefined();
     for (const f of withFacts[0].facts) {
-      expect(f.sourceUrl).toBe(firstHtml.url);
+      expect(f.sourceUrl).toBe(flagged.url);
       expect(typeof f.sourceName).toBe("string");
       expect(f.sourceName.length).toBeGreaterThan(0);
       expect(typeof f.quote).toBe("string");
