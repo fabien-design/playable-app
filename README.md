@@ -25,3 +25,7 @@ This repo starts with docs only. Claude Code builds the app slice by slice.
 ## AI key
 
 Copy `.env.example` to `.env` and add a free Gemini API key from https://aistudio.google.com/apikey. Without a key, search still works offline with the built-in parser.
+
+## Real venues (AI ingestion)
+
+`npm run ingest` needs `EXPO_PUBLIC_GEMINI_API_KEY` in `.env`. It reads `scripts/sources.json` and writes `src/db/seed/ai/venues.json`.
