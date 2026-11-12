@@ -5,6 +5,7 @@ import {
   donationProgress,
   POINTS,
   answerToObservation,
+  goalsProgress,
 } from "../points";
 
 const NOW = new Date("2026-11-10T23:00:00Z");
@@ -42,5 +43,19 @@ describe("answerToObservation", () => {
     expect(answerToObservation("yes")).toBe("yes");
     expect(answerToObservation("partial")).toBe("partial");
     expect(answerToObservation(null)).toBeNull();
+  });
+});
+
+describe("goalsProgress", () => {
+  it("counts Check-ins today and answers this month in New York time", () => {
+    const now = new Date("2026-11-10T23:00:00Z"); // Nov 10, 6 PM in New York
+    const ledger = [
+      { reason: "checkin", createdAt: "2026-11-10T15:00:00Z" },
+      { reason: "checkin", createdAt: "2026-11-10T03:00:00Z" }, // Nov 9, 10 PM in New York
+      { reason: "answer", createdAt: "2026-11-02T15:00:00Z" },
+      { reason: "answer", createdAt: "2026-10-31T15:00:00Z" },
+      { reason: "donation", createdAt: "2026-11-10T16:00:00Z" },
+    ];
+    expect(goalsProgress(ledger, now)).toEqual({ daily: { done: 1, target: 1 }, monthly: { done: 1, target: 10 } });
   });
 });

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useActivePlayer } from "@/data/hooks";
 import { usePlayerLocation } from "@/data/location";
+import { setLastMapCenter } from "@/data/mapCenter";
 import { EXAMPLE_SEARCHES, parseSearch, type ParsedSearch } from "@/data/search";
 import { useGroupViews } from "@/data/groups";
 import { useUpcomingGroupsByVenue, useVenueViews, type VenueView } from "@/data/venues";
@@ -164,7 +165,11 @@ export default function MapScreen() {
     cardRef.current?.snapToIndex(0);
   };
 
-  const onRegion = (r: Region) => setMapCenter({ lat: r.latitude, lng: r.longitude });
+  const onRegion = (r: Region) => {
+    const c = { lat: r.latitude, lng: r.longitude };
+    setMapCenter(c);
+    setLastMapCenter(c);
+  };
   const chips = search ? filtersToChips(search.filters) : [];
 
   return (

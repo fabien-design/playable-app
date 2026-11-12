@@ -1,5 +1,6 @@
 // Points and Check-in rules (docs/DATA.md, "Points" and "Targeted questions"). Pure.
 import type { ObservationValue } from "./catalog";
+import { nyParts } from "./time";
 
 /** Points can only be turned into Donations, never into money for the Player. */
 export const POINTS = { checkin: 20, answer: 10, donation: -500 } as const;
@@ -28,4 +29,26 @@ export function canCheckIn(lastCheckinAt: string | null, now: Date): { ok: true 
 /** A one-tap answer becomes a `player` observation; "Not sure" (null) records nothing and earns nothing. */
 export function answerToObservation(value: ObservationValue | null): ObservationValue | null {
   return value;
+}
+
+// ---- Goals (Give screen) ----
+
+export const GOALS = { dailyCheckins: 1, monthlyAnswers: 10 } as const;
+/** Demo number: what the community gave before this phone's Donations. */
+export const COMMUNITY_DONATED_BASE_USD = 1240;
+
+/** Check-ins today and answers this month (New York calendar), from the Points ledger. */
+export function goalsProgress(ledger: readonly { reason: string; createdAt: string }[], now: Date) {
+  const today = nyParts(now);
+  let checkinsToday = 0;
+  let answersThisMonth = 0;
+  for (const row of ledger) {
+    const p = nyParts(new Date(row.createdAt));
+    if (row.reason === "checkin" && p.year === today.year && p.month === today.month && p.day === today.day) checkinsToday++;
+    if (row.reason === "answer" && p.year === today.year && p.month === today.month) answersThisMonth++;
+  }
+  return {
+    daily: { done: Math.min(checkinsToday, GOALS.dailyCheckins), target: GOALS.dailyCheckins },
+    monthly: { done: Math.min(answersThisMonth, GOALS.monthlyAnswers), target: GOALS.monthlyAnswers },
+  };
 }

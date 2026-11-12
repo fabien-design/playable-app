@@ -1,5 +1,5 @@
 import { BOSTON_CENTER } from "../distance";
-import { filtersToChips, findPlace, placeInText, resolveOrigin, searchDate, type SearchFilters } from "../search";
+import { filtersToChips, findPlace, nearestPlaceName, placeInText, resolveOrigin, searchDate, type SearchFilters } from "../search";
 
 const F = (f: Partial<SearchFilters>): SearchFilters => ({ sports: [], accessibility: [], ...f });
 const NOW = new Date("2026-11-10T14:00:00Z"); // Tuesday
@@ -59,5 +59,12 @@ describe("filtersToChips", () => {
     expect(noTennis.sports).toEqual(["basketball"]);
     expect(chips[3].remove(f).openAfter).toBeUndefined();
     expect(f.openAfter).toBe("20:00"); // not mutated
+  });
+});
+
+describe("nearestPlaceName", () => {
+  it("names a position by the closest neighborhood", () => {
+    expect(nearestPlaceName({ lat: 42.3505, lng: -71.1054 })).toBe("Kenmore"); // Alex's home
+    expect(nearestPlaceName({ lat: 42.3626, lng: -71.0843 })).toBe("Kendall Square"); // Maya's work
   });
 });
