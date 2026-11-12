@@ -14,6 +14,7 @@ export default function RootLayout() {
           <Stack.Screen name="venue/[id]" />
           <Stack.Screen name="group/new" options={{ presentation: "modal", headerShown: true, title: "Start a group" }} />
           <Stack.Screen name="checkin/[venueId]" options={{ presentation: "modal", headerShown: true, title: "I played here" }} />
+          <Stack.Screen name="correction/[venueId]" options={{ presentation: "modal", headerShown: true, title: "Report a problem" }} />
           <Stack.Screen name="dev/components" options={{ headerShown: true, title: "Components (dev)" }} />
           <Stack.Screen name="dev/ai-log" options={{ headerShown: true, title: "AI log (dev)" }} />
         </Stack>

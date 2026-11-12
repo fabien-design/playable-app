@@ -40,6 +40,7 @@ Port of the tested algorithm from the previous web prototype.
 - For one field: sum the weights per value; the top value wins. `agreement = topWeight / total`, `evidence = 1 − e^(−total)`, **`confidence = agreement × evidence`** (0..1).
 - **State** = top value if `confidence ≥ 0.45`, else **Unverified** (also when there is no observation).
 - **Verified** = at least one `player` or `manager` observation agreeing with the top value within the last 180 days. A Yes that isn't verified is shown as "Yes (estimated)".
+- **Correction override** (ADR-0007): a `correction` observation from the last 90 days that disagrees with an unverified top value makes the state Unverified (confidence capped below 0.45). Verified facts keep the normal weights.
 - A **Correction** of kind `accessibility` adds an observation with the proposed value and source `correction`. A Correction of kind `hours` adds `hours = no`. A Correction of kind `outdated` adds `no` observations to `hours` and flags the Venue as "Reported out of date" in the sheet.
 - Venue-level **ConfidenceBar**: segments = round(5 × mean confidence of the 12 pictograms + hours). The text uses the most recent player confirmation date and the number of distinct players who confirmed anything in the last 90 days.
 
