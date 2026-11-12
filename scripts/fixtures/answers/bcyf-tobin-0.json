@@ -1,0 +1,19 @@
+{
+  "venues": [
+    {
+      "name": "Tobin Community Center",
+      "sports": [
+        "basketball"
+      ],
+      "openingHours": "Mo-Fr 06:00-21:00",
+      "facts": [
+        {
+          "field": "hours",
+          "value": "yes",
+          "confidence": 0.9,
+          "quote": "Open Monday to Friday 6:00 AM to 9:00 PM."
+        }
+      ]
+    }
+  ]
+}
