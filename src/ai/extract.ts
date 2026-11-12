@@ -142,6 +142,22 @@ export async function extractFromText(
   meta: { sourceUrl: string; sourceName: string; venueHint?: string },
   deps: AiDeps = {},
 ): Promise<VenueExtraction> {
+  if (text.replace(/\s/g, "").length < 200) {
+    const err = new AiError("empty", "page text is empty or blocked");
+    logAi({
+      kind: "ai-call",
+      model: deps.model ?? DEFAULT_GEMINI_MODEL,
+      modelsTried: [],
+      sentence: `extract text: ${meta.sourceName}`,
+      redacted: false,
+      truncated: false,
+      durationMs: 0,
+      attempts: 0,
+      outcome: "error",
+      error: `${err.reason}: ${err.message}`,
+    });
+    throw err;
+  }
   const truncated = text.length > MAX_TEXT;
   const capped = truncated ? text.slice(0, MAX_TEXT) : text;
   const { text: safe, redacted } = redactPersonalData(capped);

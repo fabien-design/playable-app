@@ -16,7 +16,8 @@ const venue = (quote: string) => ({
   venues: [{ name: "Fictional Court", sports: [], facts: [{ field: "hours", value: "yes", confidence: 0.9, quote }], events: [] }],
 });
 const META = { sourceUrl: "https://example.org/p", sourceName: "Example" };
-const SRC = "Fictional Court is open daily from 8 AM to 8 PM.";
+const SRC =
+  "Fictional Court is open daily from 8 AM to 8 PM. The court has two full-size basketball hoops, a smooth asphalt surface and benches along the east fence. Visitors can reach it by bus from the main street, and a small parking lot sits behind the community building.";
 
 beforeEach(() => {
   clearAiCache();

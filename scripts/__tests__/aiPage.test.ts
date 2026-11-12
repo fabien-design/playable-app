@@ -13,9 +13,9 @@ describe("sources.json ai flag", () => {
   it("flags exactly one page", () => {
     expect(flagged).toHaveLength(1);
   });
-  it("flags an html aquatics/adaptive page", () => {
+  it("flags the BCYF Aquatics html page", () => {
     expect(flagged[0].kind).toBe("html");
-    expect(flagged[0].url).toMatch(/aquatics|adaptive/i);
+    expect(flagged[0].url).toContain("bcyf-aquatics");
   });
 });
 
