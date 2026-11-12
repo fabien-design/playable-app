@@ -11,7 +11,7 @@ const UA = "PlayableDemoBot/1.0 (education project)";
 const FIXTURES = process.env.INGEST_FIXTURES === "1";
 const MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || "gemini-2.5-flash";
 
-type Page = { url: string; kind: "html" | "rss" | "ical"; name: string };
+type Page = { url: string; kind: "html" | "rss" | "ical"; name: string; ai?: boolean };
 type Source = { id: string; name: string; address: string; lat: number; lng: number; sports: string[]; pages: Page[] };
 type Fact = { field: string; value: string; confidence: number; quote: string; sourceUrl: string; sourceName: string };
 type Ev = { title: string; startsAt: string; url?: string; sourceName: string; sport?: string; organizer?: string };
@@ -146,16 +146,27 @@ async function main(): Promise<void> {
       out.sources.push({ url: page.url, name: page.name });
       if (page.kind !== "html") {
         items.push(...feedItems(page.kind, raw, page.name));
-      } else if (aiLeft > 0) {
-        aiLeft--;
-        try {
-          const deps = FIXTURES ? { fetch: fixtureFetch(s.id, i), apiKey: "fixture" } : { apiKey: key };
-          const ex = await extractFromText(htmlToText(raw), { sourceUrl: page.url, sourceName: page.name, venueHint: s.name }, deps);
-          mergeFacts(out, ex, page);
-        } catch (e) {
-          console.warn(`AI extraction failed for ${page.url}: ${e instanceof Error ? e.message : String(e)}`);
-        }
       }
+    }
+  }
+
+  const firstVenue = sources[0];
+  const firstHtml = firstVenue ? firstVenue.pages.findIndex((p) => p.kind === "html") : -1;
+  const targets: { s: Source; i: number }[] = [];
+  for (const s of sources) s.pages.forEach((p, i) => { if (p.ai) targets.push({ s, i }); });
+  if (firstHtml >= 0 && !targets.some((t) => t.s === firstVenue && t.i === firstHtml)) targets.push({ s: firstVenue, i: firstHtml });
+  for (const { s, i } of targets) {
+    if (aiLeft <= 0) break;
+    const page = s.pages[i];
+    const out = outs.get(s.id) as Out;
+    aiLeft--;
+    try {
+      const raw = await fetchPage(s, i);
+      const deps = FIXTURES ? { fetch: fixtureFetch(s.id, i), apiKey: "fixture" } : { apiKey: key };
+      const ex = await extractFromText(htmlToText(raw), { sourceUrl: page.url, sourceName: page.name, venueHint: s.name }, deps);
+      mergeFacts(out, ex, page);
+    } catch (e) {
+      console.warn(`AI extraction failed for ${page.url}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 

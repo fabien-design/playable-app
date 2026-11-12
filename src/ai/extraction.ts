@@ -27,6 +27,7 @@ export function buildExtractionPrompt(): string {
     "Each venue: name, address, lat, lng, sports, accessType (public|booking|members), indoor, surfaceLabel, openingHours (OpenStreetMap format), facts, events.",
     `Allowed fact field keys: ${FIELD_KEYS.join(", ")}.`,
     `Allowed sport keys: ${SPORT_KEYS.join(", ")}.`,
+    "Opening-hours rules must be separated by \"; \" (semicolon and space), never by commas.",
     "Each fact: { field, value: yes|partial|no, confidence 0..1, quote }.",
     "The quote must be copied verbatim from the source text. Facts without a verbatim quote are discarded.",
     "Never infer accessibility without an explicit statement in the source. If the source is silent, omit the fact.",
@@ -94,7 +95,8 @@ export function parseExtraction(raw: unknown, sourceText: string): VenueExtracti
     if (typeof v.indoor === "boolean") venue.indoor = v.indoor;
     const surface = str(v.surfaceLabel);
     if (surface) venue.surfaceLabel = surface;
-    const oh = str(v.openingHours);
+    const ohRaw = str(v.openingHours);
+    const oh = ohRaw?.replace(/,\s+(?=(?:Mo|Tu|We|Th|Fr|Sa|Su))/g, "; ");
     if (oh && parseHours(oh).kind !== "unknown") venue.openingHours = oh;
     out.venues.push(venue);
   }
