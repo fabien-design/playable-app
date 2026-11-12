@@ -1,25 +1,33 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getPictogram, type PictogramKey } from "@/domain/catalog";
 import type { FieldStatus } from "@/domain/confidence";
 import { pictogramStateText } from "@/domain/format";
+import { useFieldEvidence } from "@/data/evidence";
 import { statusSourceText } from "@/domain/venueText";
 
 import { stateStyle } from "../stateStyle";
 import { colors, radius, space, type } from "../tokens";
 import { Button } from "./Button";
+import { EvidenceList } from "./EvidenceList";
 import { Pictogram } from "./Pictogram";
 
 type Props = {
   pictogram: PictogramKey | null;
   status: FieldStatus | null;
   now: Date;
+  venueId?: string;
   onClose: () => void;
 };
 
 /** Small sheet opened by tapping a pictogram on the Venue sheet: description, state, sources. */
-export function PictogramDetailSheet({ pictogram, status, now, onClose }: Props) {
+function Evidence({ venueId, field, now }: { venueId: string; field: PictogramKey; now: Date }) {
+  const items = useFieldEvidence(venueId, field);
+  return <EvidenceList items={items} now={now} onOpenSource={(url) => void Linking.openURL(url)} />;
+}
+
+export function PictogramDetailSheet({ pictogram, status, now, venueId, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const visible = pictogram !== null && status !== null;
   const p = pictogram ? getPictogram(pictogram) : null;
@@ -43,6 +51,10 @@ export function PictogramDetailSheet({ pictogram, status, now, onClose }: Props)
           </View>
           <Text style={styles.body}>{p.description}</Text>
           <Text style={styles.source}>{statusSourceText(status, now)}</Text>
+          {status.estimated && status.topSource === "ai" ? (
+            <Text style={styles.source}>AI estimate, not confirmed by players</Text>
+          ) : null}
+          {venueId ? <Evidence venueId={venueId} field={p.key} now={now} /> : null}
           <Button label="Close" variant="secondary" onPress={onClose} />
         </View>
       ) : null}
