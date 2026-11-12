@@ -62,6 +62,7 @@ export function statusSourceText(s: FieldStatus, now: Date): string {
     const days = Math.floor((now.getTime() - new Date(s.lastConfirmedAt).getTime()) / 86_400_000);
     return `Confirmed by players ${daysText(days)}`;
   }
+  if (s.topSource === "ai") return s.topSourceName ? `Estimated by AI from ${s.topSourceName}` : "Estimated by AI";
   return `Estimated from ${SOURCE_NAME[s.topSource ?? ""] ?? "other sources"}`;
 }
 
