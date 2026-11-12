@@ -110,13 +110,13 @@
       {
         "url": "https://www.boston.gov/government/cabinets/human-services/adaptive-swim-project",
         "kind": "html",
-        "name": "Adaptive Swim Project",
-        "ai": true
+        "name": "Adaptive Swim Project"
       },
       {
         "url": "https://www.boston.gov/departments/boston-centers-youth-families/bcyf-aquatics",
         "kind": "html",
-        "name": "BCYF Aquatics"
+        "name": "BCYF Aquatics",
+        "ai": true
       }
     ]
   },

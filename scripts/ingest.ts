@@ -131,6 +131,7 @@ async function main(): Promise<void> {
     outs.set(s.id, { ...rest, facts: [], events: [], sources: [] });
   }
   const items: FeedItem[] = [];
+  const blocked = new Set<string>();
 
   for (const s of sources) {
     const out = outs.get(s.id) as Out;
@@ -144,6 +145,11 @@ async function main(): Promise<void> {
         continue;
       }
       out.sources.push({ url: page.url, name: page.name });
+      if (page.kind === "html" && htmlToText(raw).length < 200) {
+        console.warn(`blocked or empty page, skipped: ${page.url}`);
+        blocked.add(page.url);
+        continue;
+      }
       if (page.kind !== "html") {
         items.push(...feedItems(page.kind, raw, page.name));
       }
@@ -158,10 +164,18 @@ async function main(): Promise<void> {
   for (const { s, i } of targets) {
     if (aiLeft <= 0) break;
     const page = s.pages[i];
+    if (blocked.has(page.url)) continue;
     const out = outs.get(s.id) as Out;
+    let raw: string;
+    try {
+      raw = await fetchPage(s, i);
+    } catch (e) {
+      console.warn(`AI extraction failed for ${page.url}: ${e instanceof Error ? e.message : String(e)}`);
+      aiLeft--;
+      continue;
+    }
     aiLeft--;
     try {
-      const raw = await fetchPage(s, i);
       const deps = FIXTURES ? { fetch: fixtureFetch(s.id, i), apiKey: "fixture" } : { apiKey: key };
       const ex = await extractFromText(htmlToText(raw), { sourceUrl: page.url, sourceName: page.name, venueHint: s.name }, deps);
       mergeFacts(out, ex, page);

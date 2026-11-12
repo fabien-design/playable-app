@@ -12,7 +12,7 @@ import { statusSourceText } from "@/domain/venueText";
 import * as schema from "@/db/schema";
 
 const PAGE =
-  "<h1>Test Courts</h1><script>x</script><p>The court has a smooth asphalt surface.</p><p>An accessible route leads from the street to the courts.</p><p>Open daily 6 AM to 10 PM.</p>";
+  "<h1>Test Courts</h1><script>x</script><p>The court has a smooth asphalt surface.</p><p>An accessible route leads from the street to the courts.</p><p>Open daily 6 AM to 10 PM.</p><p>The courts are maintained by the city parks crew every week, with new nets installed each spring and lines repainted every summer for the community leagues.</p>";
 const URL_ = "https://www.boston.gov/test";
 const NOW = new Date("2026-11-10T14:00:00Z");
 
