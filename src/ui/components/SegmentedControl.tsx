@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, minTouch, radius, shadow, space, type } from "../tokens";
+import { colors, minTouch, radius, space, type } from "../tokens";
 
 type Props<T extends string> = {
   options: readonly { value: T; label: string }[];
@@ -8,7 +8,12 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
 };
 
-/** "Today · This week · Adaptive": white selected segment on a light track. */
+/**
+ * "Today · This week · Adaptive": white selected segment on a light track.
+ * The label's layout never changes with selection (only its color): the white fill is a separate
+ * layer behind it. Changing the segment's own style re-measured the label on Android and clipped
+ * "This week" to "This".
+ */
 export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
   return (
     <View style={styles.track} accessibilityRole="tablist">
@@ -21,9 +26,16 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             accessibilityRole="tab"
             accessibilityLabel={o.label}
             accessibilityState={{ selected }}
-            style={[styles.segment, selected && styles.selected]}
+            style={styles.segment}
           >
-            <Text style={[styles.label, { color: selected ? colors.ink : colors.inkMuted }]}>{o.label}</Text>
+            <View style={[styles.fill, !selected && styles.fillHidden]} pointerEvents="none" />
+            <Text
+              style={[styles.label, { color: selected ? colors.ink : colors.inkMuted }]}
+              numberOfLines={1}
+              textBreakStrategy="simple"
+            >
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -36,11 +48,22 @@ const styles = StyleSheet.create({
   segment: {
     flex: 1,
     minHeight: minTouch,
-    borderRadius: radius.sm + 2,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.sm,
   },
-  selected: { backgroundColor: colors.surface, ...shadow.card },
+  fill: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm + 2,
+    borderWidth: 1,
+    borderColor: colors.line,
+    // iOS-only soft shadow; no Android elevation (it re-creates the view and re-measures the label).
+    shadowColor: colors.navy900,
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  fillHidden: { opacity: 0 },
   label: { ...type.small, fontWeight: "600", textAlign: "center" },
 });

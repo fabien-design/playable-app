@@ -5,14 +5,14 @@ import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-or
 
 import type { FieldKey, ObservationValue, PictogramKey, SportKey } from "@/domain/catalog";
 import type { ObservationSource } from "@/domain/confidence";
+import type { GroupLevel, MemberStatus } from "@/domain/groups";
 import type { AccessType } from "@/domain/venueText";
 
 export type { AccessType };
 export type Illustration = "basketball_court" | "tennis_court" | "field" | "track" | "pool" | "gym";
 export type { ObservationSource };
 export type CorrectionKind = "hours" | "accessibility" | "outdated";
-export type GroupLevel = "all" | "beginner" | "level1" | "level2" | "level3";
-export type MemberStatus = "going" | "waitlist";
+export type { GroupLevel, MemberStatus };
 export type PointsReason = "checkin" | "answer" | "donation";
 export type SportFact = { label: string; value: string };
 
@@ -138,6 +138,20 @@ export const groupMembers = sqliteTable(
   (t) => [uniqueIndex("group_members_group_player_uq").on(t.groupId, t.playerId)],
 );
 
+/** A Player's report about a Group (unsafe behavior, not a public place…), for a moderator. */
+export const groupReports = sqliteTable("group_reports", {
+  id: text("id").primaryKey(),
+  groupId: text("group_id")
+    .notNull()
+    .references(() => groups.id, { onDelete: "cascade" }),
+  playerId: text("player_id")
+    .notNull()
+    .references(() => players.id, { onDelete: "cascade" }),
+  reason: text("reason").notNull(),
+  note: text("note"),
+  createdAt: text("created_at").notNull(),
+});
+
 export const events = sqliteTable("events", {
   id: text("id").primaryKey(),
   venueId: text("venue_id")
@@ -203,3 +217,4 @@ export type PointsLedgerRow = typeof pointsLedger.$inferSelect;
 export type Charity = typeof charities.$inferSelect;
 export type NewCharity = typeof charities.$inferInsert;
 export type Donation = typeof donations.$inferSelect;
+export type GroupReport = typeof groupReports.$inferSelect;

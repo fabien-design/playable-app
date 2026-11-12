@@ -19,6 +19,7 @@ function insertAll<T extends SQLiteTable>(tx: SyncDb, table: T, rows: T["$inferI
 const TABLES_DELETE_ORDER: SQLiteTable[] = [
   schema.donations,
   schema.pointsLedger,
+  schema.groupReports,
   schema.groupMembers,
   schema.groups,
   schema.events,

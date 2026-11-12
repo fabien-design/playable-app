@@ -15,6 +15,7 @@ IDs are text (`"venue_riverside"`, `"player_alex"`, or `crypto.randomUUID()` for
 | `corrections` | id, playerId, venueId, kind (`hours` · `accessibility` · `outdated`), field (nullable), proposedValue (nullable), note (nullable), createdAt |
 | `groups` | id, venueId, organizerId, sport, title, startsAt, durationMin, capacity, level (`all` · `beginner` · `level1` · `level2` · `level3`), beginnerFriendly (bool), adaptive (bool), cancelled (bool), createdAt |
 | `group_members` | id, groupId, playerId, status (`going` · `waitlist`), joinedAt. Unique (groupId, playerId) |
+| `group_reports` | id, groupId, playerId, reason, note (nullable), createdAt. A Group report, kept on the phone for a moderator |
 | `events` | id, venueId, title, sport, startsAt, organizerName (fictional), sourceName, sourceUrl (use `https://example.org/...`), foundAt, adaptive (bool), beginnerFriendly (bool) |
 | `points_ledger` | id, playerId, delta, reason (`checkin` · `answer` · `donation`), createdAt |
 | `charities` | id, name (fictional), cause, description |
@@ -96,3 +97,11 @@ Parse the common OpenStreetMap subset: `24/7`, `Mo-Fr 06:00-22:00; Sa,Su 08:00-2
 ## Distance (`src/domain/distance.ts`)
 
 Haversine in miles. There's no PostGIS on the phone; fine for a few hundred Venues.
+
+## Groups (`src/domain/groups.ts`)
+
+- **Join**: Going if fewer Going than places, else Waitlist. Not twice, not a cancelled Group, not once it started.
+- **Leave**: the place goes to the first Player on the Waitlist (earliest `joinedAt`). The Organizer can't leave: they cancel the Group, which hides it for everyone.
+- **Start a group**: public or booking Venue only (not members), a sport the Venue offers, starts ≥ 10 min from now and ≤ 60 days ahead, 2–50 places, 15 min–8 h. The Organizer is Going.
+- **Tabs**: Today (New York date, not ended) · This week (next 7 days) · Adaptive (any upcoming adaptive Group). Groups and Events are listed within 10 mi of the Player.
+- **Labels** are Boston time: "Today · 6:00 PM", "Tomorrow · 7:00 PM", "Sat · 10:00 AM", "Tue, Nov 24 · 6:30 PM". Tests run on a Paris clock (`jest.globalSetup.js`).

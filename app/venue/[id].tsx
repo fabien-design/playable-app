@@ -1,8 +1,10 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { eventPrefill, REPORT_REASONS, useEventViews, useGroupViews } from "@/data/groups";
+import { useActivePlayer } from "@/data/hooks";
 import { usePlayerLocation } from "@/data/location";
 import { useNow, useVenueView } from "@/data/venues";
 import { getSport, PICTOGRAM_KEYS, type PictogramKey } from "@/domain/catalog";
@@ -10,13 +12,17 @@ import { hoursToday } from "@/domain/hours";
 import { accessPills } from "@/domain/venueText";
 import { Button } from "@/ui/components/Button";
 import { ConfidenceBar } from "@/ui/components/ConfidenceBar";
+import { EventCard } from "@/ui/components/EventCard";
+import { GroupCard } from "@/ui/components/GroupCard";
 import { Icon } from "@/ui/components/Icon";
 import { Pictogram } from "@/ui/components/Pictogram";
 import { PictogramDetailSheet } from "@/ui/components/PictogramDetailSheet";
+import { ReportSheet } from "@/ui/components/ReportSheet";
 import { Pill } from "@/ui/components/Pill";
 import { StateLegend } from "@/ui/components/StateLegend";
 import { VenueIllustration } from "@/ui/components/VenueIllustration";
 import { colors, minTouch, radius, space, type } from "@/ui/tokens";
+import { useGroupActions } from "@/ui/useGroupActions";
 
 const HEADER_HEIGHT = 240;
 
@@ -28,6 +34,10 @@ export default function VenueSheetScreen() {
   const now = useNow();
   const [detail, setDetail] = useState<PictogramKey | null>(null);
   const [saved, setSaved] = useState(false);
+  const player = useActivePlayer();
+  const venueGroups = useGroupViews(location.origin, player?.id ?? null, { venueId: id });
+  const venueEvents = useEventViews(location.origin, { venueId: id });
+  const actions = useGroupActions(player?.id ?? null);
 
   if (!venue) {
     return (
@@ -98,6 +108,49 @@ export default function VenueSheetScreen() {
               <Button label="Report a problem" variant="secondary" onPress={() => soon("Report a problem")} />
             </View>
           </View>
+
+          <View style={styles.sectionHeader}>
+            <Text style={styles.h2} accessibilityRole="header">
+              Groups here
+            </Text>
+          </View>
+          {venueGroups.length === 0 ? <Text style={styles.body}>No upcoming Group at this Venue yet.</Text> : null}
+          {venueGroups.map((g) => (
+            <GroupCard
+              key={g.id}
+              group={g}
+              now={now}
+              hideVenue
+              onJoin={() => actions.join(g)}
+              onLeave={() => actions.leave(g)}
+              onCancel={() => actions.cancel(g)}
+              onReport={() => actions.setReporting(g)}
+              onDevLeave={__DEV__ ? () => actions.devLeave(g) : undefined}
+            />
+          ))}
+          {venue.accessType !== "members" ? (
+            <Button label="Start a group" variant="secondary" icon="plus" onPress={() => actions.startGroupAt(venue.id)} accessibilityLabel={`Start a group at ${venue.name}`} />
+          ) : (
+            <Text style={styles.body}>Members-only Venue: Groups can’t be started here.</Text>
+          )}
+
+          {venueEvents.length > 0 ? (
+            <>
+              <Text style={styles.h2} accessibilityRole="header">
+                Found online by AI
+              </Text>
+              {venueEvents.map((e) => (
+                <EventCard
+                  key={e.id}
+                  event={e}
+                  now={now}
+                  hideVenue
+                  onOpenSource={() => Linking.openURL(e.sourceUrl)}
+                  onMakeGroup={() => router.push({ pathname: "/group/new", params: eventPrefill(e) })}
+                />
+              ))}
+            </>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -117,6 +170,14 @@ export default function VenueSheetScreen() {
           />
         </View>
       </View>
+
+      <ReportSheet
+        visible={actions.reporting !== null}
+        title={actions.reporting?.title ?? ""}
+        reasons={REPORT_REASONS}
+        onSubmit={actions.submitReport}
+        onClose={() => actions.setReporting(null)}
+      />
 
       <PictogramDetailSheet
         pictogram={detail}
