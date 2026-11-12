@@ -37,6 +37,7 @@
         }
       ],
       "expo-sqlite",
+      ["expo-image-picker", { "photosPermission": "Playable reads a photo you choose to extract Venue facts." }],
       [
         "expo-location",
         {

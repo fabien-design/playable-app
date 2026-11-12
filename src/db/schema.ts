@@ -62,6 +62,9 @@ export const observations = sqliteTable(
     playerId: text("player_id").references(() => players.id, { onDelete: "set null" }),
     checkinId: text("checkin_id").references(() => checkins.id, { onDelete: "set null" }),
     observedAt: text("observed_at").notNull(),
+    sourceUrl: text("source_url"),
+    sourceName: text("source_name"),
+    quote: text("quote"),
   },
   (t) => [index("observations_venue_field_idx").on(t.venueId, t.field)],
 );
