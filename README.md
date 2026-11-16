@@ -39,6 +39,8 @@ Copy `.env.example` to `.env` and add a free Gemini API key from https://aistudi
 ## Catalog ingestion
 
 - `npm run ingest`: reads the sources, fills the Supabase catalog (needs `SUPABASE_SECRET_KEY`; offline on a local copy without it) and always exports `src/db/seed/ai/venues.json`.
+- `npm run ingest -- --page <url>`: read only this page (repeatable).
+- `npm run ingest -- --ai-limit N`: read at most N pages with the AI per run (default 30, paced at least 4.5 seconds apart); the rest waits for the next run.
 - `--max-age-days N`: re-read pages older than N days (default 2).
 - `--limit N`: read at most N pages.
 - `npm run catalog:check`: checks the catalog content.

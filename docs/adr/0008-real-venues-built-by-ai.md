@@ -1,5 +1,7 @@
 # Real Venues, built by AI from public pages
 
+Status: amended by ADR-0010.
+
 Venues are now real: name, address, location and sports come from official public pages listed in `scripts/sources.json`. Their accessibility statuses stay demo-generated and are labeled as demo in the app. An AI (Gemini) reads public pages into sourced facts (URL, quote, date); in this prototype that is proven on one page only, the other feeds are parsed without AI. Players, Groups and charities stay fictional.
 
 AI observations (source `ai`) weigh 0.8 (one fresh AI fact reads "Yes (estimated)" and decays to Unverified after about 5 weeks) and never count as a Player confirmation, so nothing is accessible on AI alone (ADR-0005). This amends the seed of ADR-0003 and the fictional-data rule in CLAUDE.md.

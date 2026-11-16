@@ -1,5 +1,7 @@
 # Supabase hosts the public Venue catalog
 
+Status: amended by ADR-0010.
+
 Amends ADR-0003 (local-first, no backend). The first Venues were built by AI from a few pages (ADR-0008). To cover every public basketball court, the Venue list needs to be shared, refreshed and bigger than a seed file.
 
 ## Decision
