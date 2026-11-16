@@ -115,8 +115,7 @@
       {
         "url": "https://www.boston.gov/departments/boston-centers-youth-families/bcyf-aquatics",
         "kind": "html",
-        "name": "BCYF Aquatics",
-        "ai": true
+        "name": "BCYF Aquatics"
       }
     ]
   },
@@ -242,6 +241,12 @@
         "url": "https://www.brooklinema.gov/RSSFeed.aspx?ModID=58&CID=All-calendar.xml",
         "kind": "rss",
         "name": "Brookline town calendar feed"
+      },
+      {
+        "url": "https://app.tenniscity.org/city/Boston_MA",
+        "kind": "html",
+        "name": "Tennis City Boston guide",
+        "ai": true
       }
     ]
   },

@@ -4,7 +4,7 @@ import path from "path";
 
 const file = path.join(__dirname, "..", "sources.json");
 const SPORTS = ["basketball","tennis","pickleball","soccer","volleyball","running","swimming","skateboarding","fitness","wheelchair_basketball","boccia"];
-const HOSTS = [".gov","mass.gov","boston.gov","cambridgema.gov","somervillema.gov","brooklinema.gov","ymcaboston.org","harvard.edu","mit.edu","bu.edu","northeastern.edu","tufts.edu"];
+const HOSTS = [".gov","mass.gov","boston.gov","cambridgema.gov","somervillema.gov","brooklinema.gov","ymcaboston.org","harvard.edu","mit.edu","bu.edu","northeastern.edu","tufts.edu","tenniscity.org"];
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function haversineMiles(a: number, b: number, c: number, d: number) {
