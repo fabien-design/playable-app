@@ -1,0 +1,316 @@
+{
+  "generatedAt": "2026-11-16T15:02:07.230Z",
+  "model": "gemini-2.5-flash",
+  "venues": [
+    {
+      "id": "bcyf-tobin",
+      "name": "Tobin Community Center",
+      "address": "1481 Tremont Street, Boston, MA",
+      "lat": 42.332023,
+      "lng": -71.098017,
+      "sports": [
+        "basketball",
+        "fitness"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-tobin",
+          "name": "Tobin Community Center (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-hyde-park",
+      "name": "Hyde Park Community Center",
+      "address": "1179 River Street, Hyde Park, MA",
+      "lat": 42.2564214,
+      "lng": -71.1209954,
+      "sports": [
+        "basketball",
+        "fitness"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-hyde-park",
+          "name": "Hyde Park Community Center (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-paris-street-pool",
+      "name": "Paris Street Pool",
+      "address": "113 Paris Street, East Boston, MA",
+      "lat": 42.3724172,
+      "lng": -71.0368724,
+      "sports": [
+        "swimming",
+        "fitness"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-paris-street-pool",
+          "name": "Paris Street Pool (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-gallivan",
+      "name": "Gallivan Community Center",
+      "address": "61 Woodruff Way, Mattapan, MA",
+      "lat": 42.2752213,
+      "lng": -71.0824064,
+      "sports": [
+        "basketball",
+        "fitness"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-gallivan",
+          "name": "Gallivan Community Center (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-mattahunt",
+      "name": "Mattahunt Community Center",
+      "address": "100 Hebron Street, Mattapan, MA",
+      "lat": 42.2757687,
+      "lng": -71.1035729,
+      "sports": [
+        "basketball",
+        "fitness",
+        "swimming"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-mattahunt",
+          "name": "Mattahunt Community Center (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-curtis-hall",
+      "name": "Curtis Hall Community Center",
+      "address": "20 South Street, Jamaica Plain, MA",
+      "lat": 42.3088363,
+      "lng": -71.1149451,
+      "sports": [
+        "swimming",
+        "basketball",
+        "fitness"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-curtis-hall",
+          "name": "Curtis Hall Community Center (BCYF)"
+        },
+        {
+          "url": "https://www.boston.gov/government/cabinets/human-services/adaptive-swim-project",
+          "name": "Adaptive Swim Project"
+        },
+        {
+          "url": "https://www.boston.gov/departments/boston-centers-youth-families/bcyf-aquatics",
+          "name": "BCYF Aquatics"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-blackstone",
+      "name": "Blackstone Community Center",
+      "address": "50 West Brookline Street, Boston, MA",
+      "lat": 42.340249,
+      "lng": -71.073407,
+      "sports": [
+        "basketball",
+        "fitness",
+        "swimming"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-blackstone",
+          "name": "Blackstone Community Center (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-hennigan",
+      "name": "Hennigan Community Center",
+      "address": "200 Heath Street, Jamaica Plain, MA",
+      "lat": 42.3262834,
+      "lng": -71.1069335,
+      "sports": [
+        "fitness",
+        "swimming"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-hennigan",
+          "name": "Hennigan Community Center (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-condon",
+      "name": "Condon Community Center",
+      "address": "200 D Street, South Boston, MA",
+      "lat": 42.3381598,
+      "lng": -71.0522789,
+      "sports": [
+        "basketball",
+        "fitness",
+        "swimming"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-condon",
+          "name": "Condon Community Center (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-shelburne",
+      "name": "Shelburne Community Center",
+      "address": "2730 Washington Street, Roxbury, MA",
+      "lat": 42.3227398,
+      "lng": -71.0903449,
+      "sports": [
+        "basketball",
+        "fitness"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-shelburne",
+          "name": "Shelburne Community Center (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "bcyf-flaherty-pool",
+      "name": "Flaherty Pool",
+      "address": "160 Florence Street, Roslindale, MA",
+      "lat": 42.2883977,
+      "lng": -71.1221578,
+      "sports": [
+        "swimming",
+        "fitness"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/community-centers/bcyf-flaherty-pool",
+          "name": "Flaherty Pool (BCYF)"
+        }
+      ]
+    },
+    {
+      "id": "boston-common",
+      "name": "Boston Common",
+      "address": "139 Tremont Street, Boston, MA",
+      "lat": 42.355,
+      "lng": -71.0656,
+      "sports": [
+        "basketball",
+        "tennis"
+      ],
+      "facts": [
+        {
+          "field": "lighting",
+          "value": "yes",
+          "confidence": 1,
+          "quote": "Two lighted hard courts in the heart of downtown",
+          "sourceUrl": "https://app.tenniscity.org/city/Boston_MA",
+          "sourceName": "Tennis City Boston guide"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/parks/boston-common",
+          "name": "Boston Common (Parks)"
+        },
+        {
+          "url": "https://www.boston.gov/departments/parks-and-recreation/parks-sports-and-activities",
+          "name": "Parks sports and activities"
+        },
+        {
+          "url": "https://www.boston.gov/rss/events",
+          "name": "City of Boston events feed"
+        },
+        {
+          "url": "https://www.brooklinema.gov/RSSFeed.aspx?ModID=58&CID=All-calendar.xml",
+          "name": "Brookline town calendar feed"
+        },
+        {
+          "url": "https://app.tenniscity.org/city/Boston_MA",
+          "name": "Tennis City Boston guide"
+        }
+      ],
+      "accessType": "public",
+      "indoor": false,
+      "surfaceLabel": "Hard"
+    },
+    {
+      "id": "franklin-park",
+      "name": "Franklin Park",
+      "address": "1 Franklin Park Road, Boston, MA",
+      "lat": 42.3032,
+      "lng": -71.0946,
+      "sports": [
+        "soccer",
+        "running"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.boston.gov/parks/franklin-park",
+          "name": "Franklin Park (Parks)"
+        }
+      ]
+    },
+    {
+      "id": "somerville-recreation",
+      "name": "Dilboy Stadium and Somerville Recreation",
+      "address": "110 Alewife Brook Pkwy, Somerville, MA",
+      "lat": 42.412,
+      "lng": -71.1319,
+      "sports": [
+        "soccer",
+        "running"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://www.somervillema.gov/departments/recreation",
+          "name": "Somerville Recreation"
+        },
+        {
+          "url": "https://somervillema.gov/dilboystadiumrenovation",
+          "name": "Dilboy Stadium field and track"
+        }
+      ]
+    }
+  ]
+}
