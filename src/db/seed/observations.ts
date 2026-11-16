@@ -122,7 +122,8 @@ function buildRealObservations(venues: NewVenue[], now: Date): NewObservation[] 
     if (venue.openingHours) add("hours", "yes");
 
     (real?.facts ?? []).forEach((f, i) => {
-      const o = factToObservation(f, venue.id);
+      // JSON imports type "method" as string; factToObservation treats anything but "parser" as AI.
+      const o = factToObservation({ ...f, method: f.method === "parser" ? "parser" : "ai" } as SeedFact, venue.id);
       rows.push({ ...o, id: `obs_${venue.id}_${f.field}_ai${i}` });
     });
   });
