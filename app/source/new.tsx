@@ -1,4 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
+import * as Location from "expo-location";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -6,7 +7,9 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View
 import { extractFromImage, extractFromText } from "@/ai/extract";
 import type { VenueExtraction } from "@/ai/extraction";
 import { htmlToText } from "@/ai/sourceText";
+import { geocodeAddress } from "@/data/geocode";
 import { saveExtractionToApp } from "@/data/ingest";
+import { getLastMapCenter } from "@/data/mapCenter";
 import { Button } from "@/ui/components/Button";
 import { ExtractionReview } from "@/ui/components/ExtractionReview";
 import { SegmentedControl } from "@/ui/components/SegmentedControl";
@@ -68,9 +71,55 @@ export default function AddFromSource() {
       return { extraction, sourceUrl: "about:photo", sourceName: "Photo" };
     });
 
-  const confirm = async (e: VenueExtraction) => {
+  type Venue = VenueExtraction["venues"][number];
+
+  const askPlacement = (name: string) =>
+    new Promise<{ lat: number; lng: number } | null>((resolve) => {
+      const center = () => resolve(getLastMapCenter());
+      Alert.alert(`Where is ${name}?`, "We could not find this address on the map.", [
+        { text: "Place at the map center", onPress: center },
+        {
+          text: "Use my location",
+          onPress: async () => {
+            try {
+              const perm = await Location.getForegroundPermissionsAsync();
+              if (perm.status !== "granted") return center();
+              const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+              resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+            } catch {
+              center();
+            }
+          },
+        },
+        { text: "Cancel", style: "cancel", onPress: () => resolve(null) },
+      ]);
+    });
+
+  const placeVenues = async (venues: Venue[]): Promise<Venue[] | null> => {
+    const out: Venue[] = [];
+    for (const v of venues) {
+      if (v.lat !== undefined && v.lng !== undefined) {
+        out.push(v);
+        continue;
+      }
+      let pos = null;
+      if (v.address) {
+        const query = /[A-Z]{2}|Massachusetts/.test(v.address) ? v.address : `${v.address}, MA`;
+        pos = await geocodeAddress(query);
+      }
+      if (!pos) pos = await askPlacement(v.name);
+      if (!pos) return null;
+      out.push({ ...v, lat: pos.lat, lng: pos.lng });
+    }
+    return out;
+  };
+
+  const confirm = async (original: VenueExtraction) => {
     if (!result) return;
     try {
+      const placed = await placeVenues(original.venues);
+      if (!placed) return;
+      const e = { ...original, venues: placed };
       const saved = await saveExtractionToApp(e, { sourceUrl: result.sourceUrl, sourceName: result.sourceName });
       const first = saved.venues[0]?.venueId;
       if (first) router.replace({ pathname: "/venue/[id]", params: { id: first } });

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { VenueExtraction } from "@/ai/extraction";
-import { getPictogram } from "@/domain/catalog";
+import { getPictogram, getSport } from "@/domain/catalog";
 
 import { colors, minTouch, radius, space, type } from "../tokens";
 import { Button } from "./Button";
@@ -22,7 +22,8 @@ function fieldLabel(field: string): string {
 }
 
 export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel }: Props) {
-  const readable = extraction.venues.filter((v) => v.facts.length > 0);
+  const readable = extraction.venues;
+  const noFacts = readable.length > 0 && readable.every((v) => v.facts.length === 0);
   const [off, setOff] = useState<Set<string>>(new Set());
   const toggle = (k: string) =>
     setOff((prev) => {
@@ -32,7 +33,7 @@ export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel }
       return next;
     });
 
-  if (readable.length === 0) {
+  if (extraction.venues.length === 0) {
     return (
       <View style={styles.wrap}>
         <Text style={styles.empty}>AI could not read this source</Text>
@@ -41,9 +42,22 @@ export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel }
     );
   }
 
+  const summary = (v: VenueExtraction["venues"][number]) =>
+    [
+      v.sports.map((s) => getSport(s).label).join(", "),
+      v.indoor === undefined ? "" : v.indoor ? "Indoor" : "Outdoor",
+      v.accessType ? { public: "Public", booking: "Booking", members: "Members only" }[v.accessType] : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
   const onCount = readable.reduce((n, v, vi) => n + v.facts.filter((_, fi) => !off.has(`${vi}:${fi}`)).length, 0);
 
   const confirm = () => {
+    if (noFacts) {
+      onConfirm({ venues: readable.map((v) => ({ ...v, facts: [] })) });
+      return;
+    }
     if (onCount === 0) return;
     onConfirm({
       venues: readable
@@ -59,6 +73,8 @@ export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel }
       {readable.map((v, vi) => (
         <View key={vi} style={styles.venue}>
           <Text style={styles.name}>{v.name}</Text>
+          {noFacts && summary(v) ? <Text style={styles.note}>{summary(v)}</Text> : null}
+          {noFacts ? <Text style={styles.note}>AI read this page but found no accessibility facts on it</Text> : null}
           {v.facts.map((f, fi) => {
             const k = `${vi}:${fi}`;
             const on = !off.has(k);
@@ -87,7 +103,7 @@ export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel }
           })}
         </View>
       ))}
-      <Button label="Add to map" accessibilityLabel="Add to map" onPress={confirm} disabled={onCount === 0} />
+      <Button label="Add to map" accessibilityLabel="Add to map" onPress={confirm} disabled={!noFacts && onCount === 0} />
       <Button label="Cancel" variant="secondary" onPress={onCancel} />
     </View>
   );

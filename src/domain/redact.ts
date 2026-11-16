@@ -13,11 +13,14 @@ const ADDRESS = new RegExp(`\\b\\d{1,5}\\s+(?:[a-z]+\\s+){1,3}(?:${STREET_TYPES}
 // "my name is Maya Lopez", "I'm John" (a capitalized word right after, so "I'm looking" stays).
 const NAME_INTRO = /\b([Mm]y name is|I am|I'm|I’m|[Tt]his is)\s+([A-Z][a-z]+)(\s+[A-Z][a-z]+)?/g;
 
-export function redactPersonalData(sentence: string): { text: string; redacted: boolean } {
+export function redactPersonalData(
+  sentence: string,
+  opts: { keepAddresses?: boolean } = {},
+): { text: string; redacted: boolean } {
   const text = sentence
     .replace(EMAIL, "[email]")
     .replace(PHONE, "[phone]")
-    .replace(ADDRESS, "[address]")
+    .replace(ADDRESS, (m) => (opts.keepAddresses ? m : "[address]"))
     .replace(NAME_INTRO, (_m, intro: string) => `${intro} [name]`);
   return { text, redacted: text !== sentence };
 }
