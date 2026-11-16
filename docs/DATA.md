@@ -115,5 +115,15 @@ Haversine in miles. There's no PostGIS on the phone; fine for a few hundred Venu
 ## Real Venues and AI ingestion (ADR-0008)
 
 - Observations carry evidence columns `sourceUrl`, `sourceName` and `quote`. Source `ai` weighs 0.8 and is never verified: it never counts as a Player confirmation.
-- `npm run ingest` reads `scripts/sources.json` and writes `src/db/seed/ai/venues.json`. One page goes through Gemini by default; feeds are parsed without AI.
+- `npm run ingest` reads `scripts/sources.json` and fills the Supabase catalog (when `SUPABASE_SECRET_KEY` is set; otherwise it runs offline on a local copy) and always exports `src/db/seed/ai/venues.json`, the offline copy bundled with the app. One page goes through Gemini by default; feeds are parsed without AI.
 - The seed builds Venues from that file with demo statuses.
+
+## Catalog (ADR-0009)
+
+The public Venue catalog lives in Supabase; the app keeps a SQLite copy for offline use.
+
+- `catalog_venues`: one row per real Venue (name, address, location, sports, last seen; "not seen" if a source drops it, never deleted).
+- `catalog_facts`: sourced facts per Venue (kind, value, source URL, date).
+- `catalog_pages`: one row per source page with its last read date.
+- **Refresh rule**: a page is re-read only if older than 2 days.
+- Parser facts are shown with the public page as their source. "Restrooms: Yes" is not an accessibility fact.

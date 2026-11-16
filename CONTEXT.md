@@ -10,6 +10,10 @@ Playable (project name: *Terrains pour tous*) is a smart sports map for Massachu
 A place where a sport can be played (a court, field, track, pool or center), shown as one pin on the Map.
 _Avoid_: Court (too narrow), spot, location, terrain
 
+**Catalog**:
+The shared list of real Venues and their sourced facts, kept in Supabase and refreshed by the ingestion command; the app keeps a copy for offline use.
+_Avoid_: directory, database, listing
+
 **Venue sheet**:
 The full page about one Venue: hours, surface, Accessibility pictograms and upcoming Groups.
 _Avoid_: Venue card, fiche, detail page
