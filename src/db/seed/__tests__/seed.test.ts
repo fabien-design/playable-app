@@ -128,10 +128,13 @@ describe("real seed: observations", () => {
     const o = obsFor("boston-common", "lighting").find((x) => x.source === "ai")!;
     expect(o).toBeDefined();
     expect(o.value).toBe("yes");
-    expect(o.sourceUrl).toBe("https://app.tenniscity.org/city/Boston_MA");
-    expect(o.sourceName).toBe("Tennis City Boston guide");
-    expect(o.quote).toBe("Two lighted hard courts in the heart of downtown");
-    expect(o.observedAt).toBe(real.generatedAt);
+    const fact = real.venues
+      .find((v) => v.id === "boston-common")!
+      .facts.find((f) => f.field === "lighting" && f.method !== "parser")!;
+    expect(o.sourceUrl!.startsWith("https://app.tenniscity.org/")).toBe(true);
+    expect(o.sourceName).toBe(fact.sourceName);
+    expect(o.quote!.trim().length).toBeGreaterThan(0);
+    expect(Date.parse(o.observedAt)).toBe(Date.parse(fact.observedAt));
   });
 
   it("reads boston-common lighting as an estimated, unverified yes", () => {

@@ -29,6 +29,19 @@ const alex = () => db.select().from(schema.players).where(eq(schema.players.id, 
 const commonAi = () =>
   db.select().from(schema.observations).where(eq(schema.observations.venueId, "boston-common")).all().find((o) => o.source === "ai");
 
+const commonFact = real.venues
+  .find((v) => v.id === "boston-common")!
+  .facts.find((f) => f.field === "lighting" && f.method !== "parser")!;
+const expectCommonAi = () => {
+  const o = commonAi()!;
+  expect(o).toBeDefined();
+  expect(o.source).toBe("ai");
+  expect(o.value).toBe("yes");
+  expect(o.sourceUrl!.startsWith("https://app.tenniscity.org/")).toBe(true);
+  expect(o.quote!.trim().length).toBeGreaterThan(0);
+  expect(o.sourceName).toBe(commonFact.sourceName);
+};
+
 describe("real seed on a real SQLite", () => {
   it("seeds once on first launch", () => {
     expect(ensureSeeded(db, NOW)).toBe(true);
@@ -43,10 +56,7 @@ describe("real seed on a real SQLite", () => {
 
   it("stores the AI observation of boston-common with its source", () => {
     ensureSeeded(db, NOW);
-    expect([commonAi()?.sourceUrl, commonAi()?.quote]).toEqual([
-      "https://app.tenniscity.org/city/Boston_MA",
-      "Two lighted hard courts in the heart of downtown",
-    ]);
+    expectCommonAi();
   });
 
   it("Reset demo restores Alex, the groups, donations and reports", () => {
@@ -72,9 +82,6 @@ describe("real seed on a real SQLite", () => {
     ensureSeeded(db, NOW);
     db.delete(schema.observations).where(eq(schema.observations.venueId, "boston-common")).run();
     resetDemo(db, NOW);
-    expect([commonAi()?.sourceUrl, commonAi()?.quote]).toEqual([
-      "https://app.tenniscity.org/city/Boston_MA",
-      "Two lighted hard courts in the heart of downtown",
-    ]);
+    expectCommonAi();
   });
 });

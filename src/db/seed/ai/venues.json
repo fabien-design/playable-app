@@ -1,7 +1,324 @@
 {
-  "generatedAt": "2026-11-16T15:02:07.230Z",
+  "generatedAt": "2026-11-16T19:46:18.497Z",
   "model": "gemini-2.5-flash",
   "venues": [
+    {
+      "id": "waldstein-playground",
+      "name": "Waldstein Playground",
+      "address": "Jean B. Waldstein Playground, North Brookline, Chestnut Hill, Brookline, Norfolk County, Massachusetts, United States",
+      "lat": 42.3364818,
+      "lng": -71.1431373,
+      "sports": [
+        "tennis",
+        "pickleball",
+        "basketball"
+      ],
+      "facts": [],
+      "events": [],
+      "sources": []
+    },
+    {
+      "id": "southwest-corridor-park",
+      "name": "Southwest Corridor Park",
+      "address": "Southwest Corridor Park, Jamaica Plain, Boston, Suffolk County, Massachusetts, United States",
+      "lat": 42.3087334,
+      "lng": -71.1083302,
+      "sports": [
+        "basketball",
+        "tennis",
+        "skateboarding",
+        "fitness"
+      ],
+      "openingHours": "24/7",
+      "facts": [
+        {
+          "field": "lighting",
+          "value": "yes",
+          "quote": "Lights: Yes",
+          "sourceUrl": "https://urbnparks.com/boston/southwest-corridor-park/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://urbnparks.com/boston/southwest-corridor-park/",
+          "name": "urbnparks.com"
+        }
+      ]
+    },
+    {
+      "id": "polcari-playground",
+      "name": "Polcari Playground",
+      "address": "Polcari Park, North End, Boston, Suffolk County, Massachusetts, United States",
+      "lat": 42.3650397,
+      "lng": -71.0544318,
+      "sports": [
+        "basketball"
+      ],
+      "facts": [
+        {
+          "field": "lighting",
+          "value": "yes",
+          "quote": "Lights: Yes",
+          "sourceUrl": "https://urbnparks.com/boston/polcari-park/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        },
+        {
+          "field": "toilets",
+          "value": "no",
+          "quote": "Restrooms: No",
+          "sourceUrl": "https://urbnparks.com/boston/polcari-park/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://urbnparks.com/boston/polcari-park/",
+          "name": "urbnparks.com"
+        }
+      ]
+    },
+    {
+      "id": "smith-playground",
+      "name": "Smith Playground",
+      "address": "Smith Playground, 235, Allston, Boston, Suffolk County, Massachusetts, 02134, United States",
+      "lat": 42.3648455,
+      "lng": -71.1311815,
+      "sports": [
+        "fitness",
+        "basketball",
+        "skateboarding",
+        "running"
+      ],
+      "facts": [
+        {
+          "field": "lighting",
+          "value": "yes",
+          "quote": "Lights: Yes",
+          "sourceUrl": "https://urbnparks.com/boston/smith-playground/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        },
+        {
+          "field": "toilets",
+          "value": "no",
+          "quote": "Restrooms: No",
+          "sourceUrl": "https://urbnparks.com/boston/smith-playground/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://urbnparks.com/boston/smith-playground/",
+          "name": "urbnparks.com"
+        }
+      ]
+    },
+    {
+      "id": "malcolm-x-park",
+      "name": "Malcolm X Park",
+      "address": "Washington/Malcolm X Park, Roxbury, Boston, Suffolk County, Massachusetts, United States",
+      "lat": 42.3214854,
+      "lng": -71.0883768,
+      "sports": [
+        "basketball",
+        "tennis"
+      ],
+      "openingHours": "24/7",
+      "facts": [
+        {
+          "field": "lighting",
+          "value": "yes",
+          "quote": "Lights: Yes, Basketball & Tennis Courts",
+          "sourceUrl": "https://urbnparks.com/boston/malcolm-x-park/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://urbnparks.com/boston/malcolm-x-park/",
+          "name": "urbnparks.com"
+        }
+      ]
+    },
+    {
+      "id": "back-bay-fens",
+      "name": "Back Bay Fens",
+      "address": "Back Bay Fens, Fenway-Kenmore, Boston, Suffolk County, Massachusetts, United States",
+      "lat": 42.3410452,
+      "lng": -71.0954214,
+      "sports": [
+        "basketball"
+      ],
+      "facts": [
+        {
+          "field": "lighting",
+          "value": "no",
+          "quote": "Lights: No",
+          "sourceUrl": "https://urbnparks.com/boston/back-bay-fens/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://urbnparks.com/boston/back-bay-fens/",
+          "name": "urbnparks.com"
+        }
+      ]
+    },
+    {
+      "id": "peters-park",
+      "name": "Peters Park",
+      "address": "Peters Park, 1277, South End, Boston, Suffolk County, Massachusetts, 02118, United States",
+      "lat": 42.3432636,
+      "lng": -71.0674137,
+      "sports": [
+        "tennis",
+        "basketball"
+      ],
+      "facts": [
+        {
+          "field": "toilets",
+          "value": "no",
+          "quote": "Restrooms: No",
+          "sourceUrl": "https://urbnparks.com/boston/peters-park/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://urbnparks.com/boston/peters-park/",
+          "name": "urbnparks.com"
+        }
+      ]
+    },
+    {
+      "id": "ringer-playground",
+      "name": "Ringer Playground",
+      "address": "Ringer Park, Allston, Boston, Suffolk County, Massachusetts, United States",
+      "lat": 42.3504437,
+      "lng": -71.1382369,
+      "sports": [
+        "basketball",
+        "tennis"
+      ],
+      "facts": [
+        {
+          "field": "lighting",
+          "value": "yes",
+          "quote": "Lights: Yes",
+          "sourceUrl": "https://urbnparks.com/boston/ringer-playground/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        },
+        {
+          "field": "toilets",
+          "value": "no",
+          "quote": "Restrooms: No",
+          "sourceUrl": "https://urbnparks.com/boston/ringer-playground/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://urbnparks.com/boston/ringer-playground/",
+          "name": "urbnparks.com"
+        }
+      ]
+    },
+    {
+      "id": "rogers-park",
+      "name": "Rogers Park",
+      "address": "Rogers Park, Brighton, Boston, Suffolk County, Massachusetts, United States",
+      "lat": 42.3476205,
+      "lng": -71.1594123,
+      "sports": [
+        "tennis",
+        "basketball"
+      ],
+      "facts": [
+        {
+          "field": "lighting",
+          "value": "yes",
+          "quote": "Lights: Yes",
+          "sourceUrl": "https://urbnparks.com/boston/rogers-park/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        },
+        {
+          "field": "toilets",
+          "value": "no",
+          "quote": "Restrooms: No",
+          "sourceUrl": "https://urbnparks.com/boston/rogers-park/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://urbnparks.com/boston/rogers-park/",
+          "name": "urbnparks.com"
+        }
+      ]
+    },
+    {
+      "id": "sennott-park",
+      "name": "Sennott Park",
+      "address": "Sennott Park, The Port, Cambridge, Middlesex County, Massachusetts, United States",
+      "lat": 42.3684837,
+      "lng": -71.1000285,
+      "sports": [
+        "basketball",
+        "soccer",
+        "fitness"
+      ],
+      "facts": [
+        {
+          "field": "toilets",
+          "value": "no",
+          "quote": "Restrooms: No",
+          "sourceUrl": "https://urbnparks.com/boston/sennott-park-2/",
+          "sourceName": "urbnparks.com",
+          "method": "parser",
+          "observedAt": "2026-11-16T19:42:56.682+00:00"
+        }
+      ],
+      "events": [],
+      "sources": [
+        {
+          "url": "https://urbnparks.com/boston/sennott-park-2/",
+          "name": "urbnparks.com"
+        }
+      ]
+    },
     {
       "id": "bcyf-tobin",
       "name": "Tobin Community Center",
@@ -14,12 +331,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-tobin",
-          "name": "Tobin Community Center (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-hyde-park",
@@ -33,12 +345,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-hyde-park",
-          "name": "Hyde Park Community Center (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-paris-street-pool",
@@ -52,12 +359,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-paris-street-pool",
-          "name": "Paris Street Pool (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-gallivan",
@@ -71,12 +373,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-gallivan",
-          "name": "Gallivan Community Center (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-mattahunt",
@@ -91,12 +388,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-mattahunt",
-          "name": "Mattahunt Community Center (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-curtis-hall",
@@ -111,20 +403,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-curtis-hall",
-          "name": "Curtis Hall Community Center (BCYF)"
-        },
-        {
-          "url": "https://www.boston.gov/government/cabinets/human-services/adaptive-swim-project",
-          "name": "Adaptive Swim Project"
-        },
-        {
-          "url": "https://www.boston.gov/departments/boston-centers-youth-families/bcyf-aquatics",
-          "name": "BCYF Aquatics"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-blackstone",
@@ -139,12 +418,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-blackstone",
-          "name": "Blackstone Community Center (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-hennigan",
@@ -158,12 +432,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-hennigan",
-          "name": "Hennigan Community Center (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-condon",
@@ -178,12 +447,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-condon",
-          "name": "Condon Community Center (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-shelburne",
@@ -197,12 +461,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-shelburne",
-          "name": "Shelburne Community Center (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "bcyf-flaherty-pool",
@@ -216,12 +475,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/community-centers/bcyf-flaherty-pool",
-          "name": "Flaherty Pool (BCYF)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "boston-common",
@@ -233,42 +487,26 @@
         "basketball",
         "tennis"
       ],
+      "accessType": "public",
+      "indoor": false,
       "facts": [
         {
           "field": "lighting",
           "value": "yes",
-          "confidence": 1,
-          "quote": "Two lighted hard courts in the heart of downtown",
+          "quote": "Boston Common (2 lighted courts)",
           "sourceUrl": "https://app.tenniscity.org/city/Boston_MA",
-          "sourceName": "Tennis City Boston guide"
+          "sourceName": "Tennis City Boston guide",
+          "method": "ai",
+          "observedAt": "2026-11-16T19:33:12.233+00:00"
         }
       ],
       "events": [],
       "sources": [
         {
-          "url": "https://www.boston.gov/parks/boston-common",
-          "name": "Boston Common (Parks)"
-        },
-        {
-          "url": "https://www.boston.gov/departments/parks-and-recreation/parks-sports-and-activities",
-          "name": "Parks sports and activities"
-        },
-        {
-          "url": "https://www.boston.gov/rss/events",
-          "name": "City of Boston events feed"
-        },
-        {
-          "url": "https://www.brooklinema.gov/RSSFeed.aspx?ModID=58&CID=All-calendar.xml",
-          "name": "Brookline town calendar feed"
-        },
-        {
           "url": "https://app.tenniscity.org/city/Boston_MA",
           "name": "Tennis City Boston guide"
         }
-      ],
-      "accessType": "public",
-      "indoor": false,
-      "surfaceLabel": "Hard"
+      ]
     },
     {
       "id": "franklin-park",
@@ -282,12 +520,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.boston.gov/parks/franklin-park",
-          "name": "Franklin Park (Parks)"
-        }
-      ]
+      "sources": []
     },
     {
       "id": "somerville-recreation",
@@ -301,16 +534,7 @@
       ],
       "facts": [],
       "events": [],
-      "sources": [
-        {
-          "url": "https://www.somervillema.gov/departments/recreation",
-          "name": "Somerville Recreation"
-        },
-        {
-          "url": "https://somervillema.gov/dilboystadiumrenovation",
-          "name": "Dilboy Stadium field and track"
-        }
-      ]
+      "sources": []
     }
   ]
 }

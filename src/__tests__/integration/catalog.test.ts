@@ -49,7 +49,10 @@ describe("catalog pipeline integration", () => {
   let tmp: string;
 
   it("1. crawl creates Polcari with parser fact, enriches Malcolm X, drops Smith, keeps AI facts", async () => {
-    await importVenuesJson(store, realJson);
+    const originalIds = new Set<string>(
+      JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "..", "..", "scripts", "sources.json"), "utf8")).map((x: any) => x.id),
+    );
+    await importVenuesJson(store, { ...realJson, venues: realJson.venues.filter((v) => originalIds.has(v.id)) } as any);
     await runUrbnCrawl(deps(store));
     const venues = await store.allVenues();
     const facts = await store.allFacts();
