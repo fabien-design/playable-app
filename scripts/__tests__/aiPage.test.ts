@@ -13,9 +13,13 @@ describe("sources.json ai flag", () => {
   it("flags exactly one page", () => {
     expect(flagged).toHaveLength(1);
   });
-  it("flags the BCYF Aquatics html page", () => {
+  it("flags an html page", () => {
     expect(flagged[0].kind).toBe("html");
-    expect(flagged[0].url).toContain("bcyf-aquatics");
+  });
+  it("flags the Tennis City Boston guide on the Boston Common venue", () => {
+    const venue = sources.find((s) => s.pages.some((p: any) => p.ai === true));
+    expect(venue.id).toContain("boston-common");
+    expect(flagged[0].url).toBe("https://app.tenniscity.org/city/Boston_MA");
   });
 });
 

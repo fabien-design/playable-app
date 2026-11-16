@@ -53,7 +53,7 @@ describe("extractFromText empty guard", () => {
 /**
  * FIXTURE CONTRACT (implementer owns fixtures): scripts/fixtures/pages/<venueId>/<index>.html
  * for the FIRST venue's FIRST html page in scripts/sources.json is a ~200-byte
- * Incapsula-like stub (HTTP 200, no real text). The flagged BCYF Aquatics page keeps
+ * Incapsula-like stub (HTTP 200, no real text). The flagged AI page keeps
  * a real fixture and its answer so facts land on its venue.
  */
 describe("ingest blocked-page guard (fixture mode)", () => {
