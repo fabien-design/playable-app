@@ -9,10 +9,10 @@ export const RIVERSIDE_ID = "venue_riverside";
 export const COMMUNITY_GYM_ID = "venue_community_gym";
 export const EASTSIDE_TURF_ID = "venue_eastside_turf";
 
-export const VENUES: NewVenue[] = [
+export const DEMO_VENUES: NewVenue[] = [
   v({
     id: RIVERSIDE_ID,
-    name: "Riverside Park Courts",
+    name: "Riverside Park Courts (demo)",
     sports: ["basketball"],
     lat: 42.3612,
     lng: -71.067,
@@ -27,7 +27,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: COMMUNITY_GYM_ID,
-    name: "Community Gym",
+    name: "Community Gym (demo)",
     sports: ["wheelchair_basketball", "basketball"],
     lat: 42.3365,
     lng: -71.076,
@@ -42,7 +42,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: EASTSIDE_TURF_ID,
-    name: "Eastside Turf Field",
+    name: "Eastside Turf Field (demo)",
     sports: ["soccer"],
     lat: 42.3745,
     lng: -71.0365,
@@ -57,7 +57,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_harborview_tennis",
-    name: "Harborview Tennis Courts",
+    name: "Harborview Tennis Courts (demo)",
     sports: ["tennis"],
     lat: 42.333,
     lng: -71.047,
@@ -72,7 +72,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_castle_pickleball",
-    name: "Castle Point Pickleball",
+    name: "Castle Point Pickleball (demo)",
     sports: ["pickleball"],
     lat: 42.337,
     lng: -71.025,
@@ -87,7 +87,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_fenway_track",
-    name: "Fenway Loop Track",
+    name: "Fenway Loop Track (demo)",
     sports: ["running"],
     lat: 42.344,
     lng: -71.099,
@@ -102,7 +102,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_back_bay_pool",
-    name: "Back Bay Aquatic Center",
+    name: "Back Bay Aquatic Center (demo)",
     sports: ["swimming"],
     lat: 42.348,
     lng: -71.08,
@@ -117,7 +117,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_navy_yard_courts",
-    name: "Navy Yard Courts",
+    name: "Navy Yard Courts (demo)",
     sports: ["basketball", "volleyball"],
     lat: 42.376,
     lng: -71.056,
@@ -132,7 +132,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_waterfront_gym",
-    name: "Waterfront Outdoor Gym",
+    name: "Waterfront Outdoor Gym (demo)",
     sports: ["fitness"],
     lat: 42.3655,
     lng: -71.051,
@@ -147,7 +147,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_neponset_skate",
-    name: "Neponset Skate Park",
+    name: "Neponset Skate Park (demo)",
     sports: ["skateboarding"],
     lat: 42.287,
     lng: -71.042,
@@ -162,7 +162,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_pondside_courts",
-    name: "Pondside Courts",
+    name: "Pondside Courts (demo)",
     sports: ["basketball", "tennis"],
     lat: 42.315,
     lng: -71.118,
@@ -177,7 +177,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_arborway_field",
-    name: "Arborway Field",
+    name: "Arborway Field (demo)",
     sports: ["soccer", "running"],
     lat: 42.308,
     lng: -71.113,
@@ -192,7 +192,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_hillside_rec",
-    name: "Hillside Rec Center",
+    name: "Hillside Rec Center (demo)",
     sports: ["basketball", "volleyball", "fitness"],
     lat: 42.329,
     lng: -71.084,
@@ -207,7 +207,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_riverbend_sand",
-    name: "Riverbend Sand Volleyball",
+    name: "Riverbend Sand Volleyball (demo)",
     sports: ["volleyball"],
     lat: 42.3585,
     lng: -71.127,
@@ -222,7 +222,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_harbor_sand",
-    name: "Harbor Sand Courts",
+    name: "Harbor Sand Courts (demo)",
     sports: ["volleyball"],
     lat: 42.35,
     lng: -71.042,
@@ -237,7 +237,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_tremont_corner",
-    name: "Tremont Corner Courts",
+    name: "Tremont Corner Courts (demo)",
     sports: ["basketball"],
     lat: 42.34,
     lng: -71.072,
@@ -252,7 +252,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_eastside_pool",
-    name: "Eastside Pool",
+    name: "Eastside Pool (demo)",
     sports: ["swimming"],
     lat: 42.379,
     lng: -71.03,
@@ -267,7 +267,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_bayside_courts",
-    name: "Bayside Courts",
+    name: "Bayside Courts (demo)",
     sports: ["basketball", "tennis"],
     lat: 42.311,
     lng: -71.047,
@@ -282,7 +282,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_adaptive_hall",
-    name: "Adaptive Sports Hall",
+    name: "Adaptive Sports Hall (demo)",
     sports: ["wheelchair_basketball", "boccia"],
     lat: 42.299,
     lng: -71.061,
@@ -297,7 +297,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_harborside_field",
-    name: "Harborside Field",
+    name: "Harborside Field (demo)",
     sports: ["soccer", "running"],
     lat: 42.38,
     lng: -71.064,
@@ -312,7 +312,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_fens_courts",
-    name: "Fens Courts",
+    name: "Fens Courts (demo)",
     sports: ["basketball", "tennis"],
     lat: 42.342,
     lng: -71.095,
@@ -327,7 +327,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_central_courts",
-    name: "Central Square Courts",
+    name: "Central Square Courts (demo)",
     sports: ["basketball"],
     lat: 42.364,
     lng: -71.103,
@@ -342,7 +342,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_kendall_pickleball",
-    name: "Kendall Rooftop Pickleball",
+    name: "Kendall Rooftop Pickleball (demo)",
     sports: ["pickleball"],
     lat: 42.3625,
     lng: -71.086,
@@ -357,7 +357,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_charles_bank_track",
-    name: "Charles Bank Track",
+    name: "Charles Bank Track (demo)",
     sports: ["running"],
     lat: 42.37,
     lng: -71.122,
@@ -372,7 +372,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_cambridge_pool",
-    name: "Mid-Cambridge Pool",
+    name: "Mid-Cambridge Pool (demo)",
     sports: ["swimming"],
     lat: 42.377,
     lng: -71.108,
@@ -387,7 +387,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_union_courts",
-    name: "Union Square Courts",
+    name: "Union Square Courts (demo)",
     sports: ["basketball", "tennis"],
     lat: 42.379,
     lng: -71.095,
@@ -402,7 +402,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_hilltop_field",
-    name: "Hilltop Field",
+    name: "Hilltop Field (demo)",
     sports: ["soccer"],
     lat: 42.3965,
     lng: -71.122,
@@ -417,7 +417,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_assembly_skate",
-    name: "Assembly Skate Spot",
+    name: "Assembly Skate Spot (demo)",
     sports: ["skateboarding"],
     lat: 42.3925,
     lng: -71.079,
@@ -432,7 +432,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_elmwood_tennis",
-    name: "Elmwood Tennis Courts",
+    name: "Elmwood Tennis Courts (demo)",
     sports: ["tennis", "pickleball"],
     lat: 42.342,
     lng: -71.121,
@@ -447,7 +447,7 @@ export const VENUES: NewVenue[] = [
   }),
   v({
     id: "venue_village_fitness",
-    name: "Village Fitness Hall",
+    name: "Village Fitness Hall (demo)",
     sports: ["fitness", "boccia"],
     lat: 42.333,
     lng: -71.117,

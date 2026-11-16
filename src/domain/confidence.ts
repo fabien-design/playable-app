@@ -2,13 +2,14 @@
 import { HOURS_QUESTION, PICTOGRAM_KEYS, PICTOGRAMS, type FieldKey, type ObservationValue, type PictogramKey, type PictogramState } from "./catalog";
 import { nyParts } from "./time";
 
-export type ObservationSource = "player" | "manager" | "osm" | "city" | "demo" | "correction";
+export type ObservationSource = "player" | "manager" | "osm" | "city" | "demo" | "correction" | "ai";
 
 export type ObservationInput = {
   field: FieldKey;
   value: ObservationValue;
   source: ObservationSource;
   playerId?: string | null;
+  sourceName?: string | null;
   observedAt: string; // ISO, UTC
 };
 
@@ -19,6 +20,7 @@ export const SOURCE_WEIGHT: Record<ObservationSource, number> = {
   osm: 0.6,
   demo: 0.6,
   correction: 1.0,
+  ai: 0.8,
 };
 
 export const HALF_LIFE_DAYS = 90;
@@ -41,6 +43,8 @@ export type FieldStatus = {
   lastConfirmedAt: string | null;
   /** Source carrying the most weight for the state (null when Unverified). */
   topSource: ObservationSource | null;
+  /** sourceName of the heaviest agreeing observation of topSource, if any. */
+  topSourceName: string | null;
   observationCount: number;
 };
 
@@ -55,6 +59,7 @@ const UNVERIFIED = (count: number, confidence = 0): FieldStatus => ({
   estimated: false,
   lastConfirmedAt: null,
   topSource: null,
+  topSourceName: null,
   observationCount: count,
 });
 
@@ -97,6 +102,10 @@ export function computeStatus(observations: readonly ObservationInput[], now: Da
   for (const o of agreeing) weightBySource.set(o.source, (weightBySource.get(o.source) ?? 0) + weight(o, now));
   const topSource = [...weightBySource.entries()].sort((a, b) => b[1] - a[1])[0][0];
 
+  const named = agreeing
+    .filter((o) => o.source === topSource && o.sourceName)
+    .sort((a, b) => weight(b, now) - weight(a, now))[0];
+
   return {
     state: top,
     confidence,
@@ -104,6 +113,7 @@ export function computeStatus(observations: readonly ObservationInput[], now: Da
     estimated: top === "yes" && !verified,
     lastConfirmedAt: verified ? confirmations[0].observedAt : null,
     topSource,
+    topSourceName: named?.sourceName ?? null,
     observationCount: observations.length,
   };
 }

@@ -80,7 +80,7 @@ Modal with three reasons: **Wrong hours**, **Wrong accessibility info** (pick th
 - Favorite sports.
 - Home and Work locations (used by "near work" searches): set from the current location or the map center.
 - **Reset demo**: wipes the database and re-seeds.
-- About: OpenStreetMap attribution (for later real data), "Demo data: fictional venues and people".
+- About: OpenStreetMap attribution (for later real data), "Demo data: real Venues from public pages with demo accessibility data; fictional people".
 
 ## Out of scope for this prototype
 

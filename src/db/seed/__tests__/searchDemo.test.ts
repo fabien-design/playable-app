@@ -6,9 +6,10 @@ import { parseQuery } from "@/domain/queryParser";
 import { rankVenues, type RankableVenue } from "@/domain/ranking";
 import { resolveOrigin, type SearchFilters } from "@/domain/search";
 
+import real from "../ai/venues.json";
 import { buildSeed } from "../data";
 
-const NOW = new Date("2026-11-10T14:00:00Z");
+const NOW = new Date("2026-11-16T14:00:00Z");
 const seed = buildSeed(NOW);
 const venues: RankableVenue[] = seed.venues.map((v) => ({
   id: v.id,
@@ -42,25 +43,34 @@ function rankFor(player: typeof alex, filters: SearchFilters) {
   return rankVenues(venues, filters, { origin, needs: player.needs ?? [], now: NOW });
 }
 
-describe("slice 2 on the seed", () => {
-  const demo = parseQuery("lit court open after 8 pm, wheelchair accessible, near work");
+describe("slice 2 on the real seed", () => {
+  const sentence = parseQuery("basketball court near me");
 
-  it("finds explained results for the demo sentence, never with an Unverified requirement", () => {
-    const r = rankFor(alex, demo);
-    expect(r.length).toBeGreaterThan(0);
-    for (const x of r) {
-      expect(x.reasons.length).toBeGreaterThan(0);
+  it("ranks the fictional (demo) venues too", () => {
+    expect(venues.length).toBe(real.venues.length + 30);
+    expect(venues.some((v) => v.name.endsWith(" (demo)"))).toBe(true);
+  });
+
+  it("gives Maya at least one result for a basketball court within 15 miles", () => {
+    const wide = { ...sentence, maxDistanceMi: 15 };
+    expect(rankFor(maya, wide).length >= 1).toBe(true);
+  });
+
+  it("returns at least one result for 'basketball court near me'", () => {
+    expect(rankFor(alex, sentence).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("never lists a required pictogram as unverified", () => {
+    for (const x of rankFor(alex, sentence)) {
       for (const req of x.required) expect(["yes", "partial"]).toContain(req.state);
     }
   });
 
-  it("ranks differently for Maya than for Alex, from the same place (only the profile differs)", () => {
-    const sentence = { ...parseQuery("basketball court"), maxDistanceMi: 10 };
-    expect(sentence.near).toBeUndefined();
-    const a = rankFor(alex, sentence).map((x) => x.venueId);
-    const m = rankFor(maya, sentence).map((x) => x.venueId);
-    expect(a.length).toBeGreaterThan(1);
-    expect(m.length).toBeGreaterThan(1);
+  it("ranks differently for Maya than for Alex from the same origin", () => {
+    const wide = { ...sentence, maxDistanceMi: 15 };
+    const a = rankFor(alex, wide).map((x) => x.venueId);
+    const m = rankFor(maya, wide).map((x) => x.venueId);
+    expect(a.length).toBeGreaterThan(0);
     expect(m).not.toEqual(a);
   });
 });

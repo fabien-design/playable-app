@@ -1,17 +1,142 @@
-// Seed observations: for each Venue and each of the 12 pictograms, 0–4 observations of various
-// ages and sources, built from profiles so that every Pictogram state appears (see docs/DATA.md,
-// "Confidence"). The seed test checks each profile gives its intended state.
+// Seed observations. Real venues get FAKED accessibility statuses (source "demo", never verified)
+// plus the AI facts found in venues.json (source "ai"). Deterministic. See docs/DATA.md.
 import { PICTOGRAM_KEYS, type FieldKey, type ObservationValue, type PictogramKey } from "@/domain/catalog";
 import { daysAgo } from "@/domain/time";
 
 import type { NewObservation, NewVenue, ObservationSource } from "../schema";
+import realFile from "./ai/venues.json";
+import { COMMUNITY_GYM_ID, DEMO_VENUES, EASTSIDE_TURF_ID, RIVERSIDE_ID } from "./demoVenues";
 import { BACKGROUND_IDS } from "./players";
-import { COMMUNITY_GYM_ID, EASTSIDE_TURF_ID, RIVERSIDE_ID } from "./venues";
 
-type Obs = { value: ObservationValue; source: ObservationSource; age: [number, number] };
+type Obs = { value: ObservationValue; age: [number, number] };
+
+/** Demo profiles: each gives its intended state once Confidence is computed. Never verified. */
+export const PROFILES = {
+  yes: [
+    { value: "yes", age: [3, 20] },
+    { value: "yes", age: [20, 50] },
+  ],
+  partial: [
+    { value: "partial", age: [4, 20] },
+    { value: "partial", age: [20, 50] },
+  ],
+  no: [
+    { value: "no", age: [5, 25] },
+    { value: "no", age: [30, 60] },
+  ],
+  none: [],
+  conflict: [
+    { value: "yes", age: [20, 40] },
+    { value: "no", age: [20, 40] },
+  ],
+} satisfies Record<string, Obs[]>;
+
+export type ProfileName = keyof typeof PROFILES;
+
+const WEIGHTED: [ProfileName, number][] = [
+  ["yes", 45],
+  ["partial", 16],
+  ["no", 12],
+  ["none", 17],
+  ["conflict", 10],
+];
+
+/** Small deterministic PRNG so every phone gets the same seed. */
+export function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pickWeighted(rand: () => number): ProfileName {
+  const total = WEIGHTED.reduce((s, [, w]) => s + w, 0);
+  let r = rand() * total;
+  for (const [name, w] of WEIGHTED) {
+    r -= w;
+    if (r < 0) return name;
+  }
+  return WEIGHTED[0][0];
+}
+
+export type SeedFact = {
+  field: string;
+  value: string;
+  quote?: string;
+  sourceUrl?: string;
+  sourceName?: string;
+  observedAt?: string;
+  method?: "ai" | "parser";
+};
+
+/** Turns a sourced venues.json fact into an observation row (source "city" for parser facts, else "ai"). */
+export function factToObservation(fact: SeedFact, venueId: string): NewObservation {
+  return {
+    id: `obs_${venueId}_${fact.field}_fact`,
+    venueId,
+    field: fact.field as FieldKey,
+    value: fact.value as ObservationValue,
+    source: fact.method === "parser" ? "city" : "ai",
+    playerId: null,
+    checkinId: null,
+    observedAt: fact.observedAt ?? realFile.generatedAt,
+    sourceUrl: fact.sourceUrl,
+    sourceName: fact.sourceName,
+    quote: fact.quote,
+  };
+}
+
+function buildRealObservations(venues: NewVenue[], now: Date): NewObservation[] {
+  const rand = mulberry32(20261110);
+  const rows: NewObservation[] = [];
+
+  venues.forEach((venue) => {
+    const real = realFile.venues.find((r) => r.id === venue.id);
+    const aiFields = new Set<string>((real?.facts ?? []).map((f) => f.field));
+
+    const add = (field: FieldKey, profile: ProfileName) => {
+      (PROFILES[profile] as Obs[]).forEach((o, i) => {
+        const [min, max] = o.age;
+        const age = min + Math.floor(rand() * (max - min + 1));
+        rows.push({
+          id: `obs_${venue.id}_${field}_${i}`,
+          venueId: venue.id,
+          field,
+          value: o.value,
+          source: "demo",
+          playerId: null,
+          checkinId: null,
+          observedAt: daysAgo(now, age).toISOString(),
+        });
+      });
+    };
+
+    for (const key of PICTOGRAM_KEYS) {
+      const profile = pickWeighted(rand);
+      if (!aiFields.has(key)) add(key, profile);
+    }
+    if (venue.openingHours) add("hours", "yes");
+
+    (real?.facts ?? []).forEach((f, i) => {
+      // JSON imports type "method" as string; factToObservation treats anything but "parser" as AI.
+      const o = factToObservation({ ...f, method: f.method === "parser" ? "parser" : "ai" } as SeedFact, venue.id);
+      rows.push({ ...o, id: `obs_${venue.id}_${f.field}_ai${i}` });
+    });
+  });
+
+  return rows;
+}
+
+// --- Fictional "(demo)" Venues: old profiles so every Pictogram state shows (verified, estimated, conflicting).
+
+type FObs = { value: ObservationValue; source: ObservationSource; age: [number, number] };
 
 /** Intended state of each profile, once Confidence is computed. */
-export const PROFILES = {
+const FICTIONAL_PROFILES = {
   verifiedYes: [
     { value: "yes", source: "player", age: [3, 10] },
     { value: "yes", source: "player", age: [12, 25] },
@@ -44,26 +169,14 @@ export const PROFILES = {
     { value: "yes", source: "player", age: [20, 40] },
     { value: "no", source: "player", age: [20, 40] },
   ],
-} satisfies Record<string, Obs[]>;
+} satisfies Record<string, FObs[]>;
 
-export type ProfileName = keyof typeof PROFILES;
+type FictionalProfile = keyof typeof FICTIONAL_PROFILES;
 
-export const PROFILE_STATE: Record<ProfileName, { state: "yes" | "partial" | "no" | "unverified"; verified: boolean }> = {
-  verifiedYes: { state: "yes", verified: true },
-  verifiedYesManager: { state: "yes", verified: true },
-  estimatedYes: { state: "yes", verified: false },
-  estimatedYesDemo: { state: "yes", verified: false },
-  partial: { state: "partial", verified: true },
-  no: { state: "no", verified: true },
-  unverifiedNone: { state: "unverified", verified: false },
-  unverifiedOld: { state: "unverified", verified: false },
-  unverifiedConflict: { state: "unverified", verified: false },
-};
-
-type Plan = Partial<Record<PictogramKey, ProfileName>>;
+type FPlan = Partial<Record<PictogramKey, FictionalProfile>>;
 
 /** Hand-written Venues, matching the mockups. */
-const FIXED: Record<string, { plan: Required<Plan>; confirmers?: string[]; exactAges?: boolean }> = {
+const FFIXED: Record<string, { plan: Required<FPlan>; confirmers?: string[]; exactAges?: boolean }> = {
   [RIVERSIDE_ID]: {
     plan: {
       path: "verifiedYes",
@@ -117,7 +230,7 @@ const FIXED: Record<string, { plan: Required<Plan>; confirmers?: string[]; exact
   },
 };
 
-const WEIGHTED: [ProfileName, number][] = [
+const FWEIGHTED: [FictionalProfile, number][] = [
   ["verifiedYes", 22],
   ["verifiedYesManager", 4],
   ["estimatedYes", 16],
@@ -129,56 +242,44 @@ const WEIGHTED: [ProfileName, number][] = [
   ["unverifiedConflict", 6],
 ];
 
-/** Small deterministic PRNG so every phone gets the same seed. */
-export function mulberry32(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function pickWeighted(rand: () => number): ProfileName {
-  const total = WEIGHTED.reduce((s, [, w]) => s + w, 0);
+function fpickWeighted(rand: () => number): FictionalProfile {
+  const total = FWEIGHTED.reduce((s, [, w]) => s + w, 0);
   let r = rand() * total;
-  for (const [name, w] of WEIGHTED) {
+  for (const [name, w] of FWEIGHTED) {
     r -= w;
     if (r < 0) return name;
   }
-  return WEIGHTED[0][0];
+  return FWEIGHTED[0][0];
 }
 
 /** Which profile each pictogram of a Venue uses. */
-export function planFor(venue: NewVenue, rand: () => number): Required<Plan> {
-  const fixed = FIXED[venue.id];
+function fplanFor(venue: NewVenue, rand: () => number): Required<FPlan> {
+  const fixed = FFIXED[venue.id];
   if (fixed) return fixed.plan;
-  const plan = {} as Required<Plan>;
-  for (const key of PICTOGRAM_KEYS) plan[key] = pickWeighted(rand);
+  const plan = {} as Required<FPlan>;
+  for (const key of PICTOGRAM_KEYS) plan[key] = fpickWeighted(rand);
   // Lighting is Yes for indoor Venues.
   if (venue.indoor) plan.lighting = rand() < 0.6 ? "verifiedYes" : "estimatedYes";
   return plan;
 }
 
 /** About 60% of Venues get an `hours` observation; Riverside always does. */
-function hasHoursObservation(index: number, venue: NewVenue) {
+function fhasHours(index: number, venue: NewVenue) {
   return venue.openingHours != null && (venue.id === RIVERSIDE_ID || index % 5 < 3);
 }
 
-export function buildObservations(venues: NewVenue[], now: Date): NewObservation[] {
-  const rand = mulberry32(20261110);
+function buildFictionalObservations(venues: NewVenue[], now: Date): NewObservation[] {
+  const rand = mulberry32(20261111);
   const rows: NewObservation[] = [];
   let confirmer = 0;
 
   venues.forEach((venue, index) => {
-    const fixed = FIXED[venue.id];
+    const fixed = FFIXED[venue.id];
     const pool = fixed?.confirmers ?? BACKGROUND_IDS;
-    const plan = planFor(venue, rand);
+    const plan = fplanFor(venue, rand);
 
-    const add = (field: FieldKey, profile: ProfileName) => {
-      PROFILES[profile].forEach((o: Obs, i: number) => {
+    const add = (field: FieldKey, profile: FictionalProfile) => {
+      FICTIONAL_PROFILES[profile].forEach((o: FObs, i: number) => {
         const [min, max] = o.age;
         const age = fixed?.exactAges ? min : min + Math.floor(rand() * (max - min + 1));
         const isPlayer = o.source === "player";
@@ -196,8 +297,22 @@ export function buildObservations(venues: NewVenue[], now: Date): NewObservation
     };
 
     for (const key of PICTOGRAM_KEYS) add(key, plan[key]);
-    if (hasHoursObservation(index, venue)) add("hours", index % 2 === 0 ? "verifiedYes" : "estimatedYes");
+    if (fhasHours(index, venue)) add("hours", index % 2 === 0 ? "verifiedYes" : "estimatedYes");
   });
 
   return rows;
+}
+
+export function buildObservations(venues: NewVenue[], now: Date): NewObservation[] {
+  const fictional = new Set(DEMO_VENUES.map((v) => v.id));
+  return [
+    ...buildRealObservations(
+      venues.filter((v) => !fictional.has(v.id)),
+      now,
+    ),
+    ...buildFictionalObservations(
+      venues.filter((v) => fictional.has(v.id)),
+      now,
+    ),
+  ];
 }

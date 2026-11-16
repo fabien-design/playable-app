@@ -1,6 +1,6 @@
 # CLAUDE.md: Playable
 
-Playable is a mobile app (iOS + Android) for the *Terrains pour tous* project: a smart sports map for Massachusetts that tells a Player **where to play, who to play with, and whether the Venue is really accessible**, for every sport, adaptive sports included. This repo is a **demo prototype**: it runs fully on the phone with fictional data.
+Playable is a mobile app (iOS + Android) for the *Terrains pour tous* project: a smart sports map for Massachusetts that tells a Player **where to play, who to play with, and whether the Venue is really accessible**, for every sport, adaptive sports included. This repo is a **demo prototype**: it runs fully on the phone with real Venues (demo accessibility statuses) and fictional Players and Groups.
 
 ## Read first, every session
 
@@ -15,7 +15,7 @@ Playable is a mobile app (iOS + Android) for the *Terrains pour tous* project: a
 
 - **Expo** (latest SDK) + **Expo Router** (file-based routes) + **TypeScript** (strict). See ADR-0001.
 - **Maps**: `react-native-maps`: Google Maps on Android, Apple Maps on iOS, tilted camera with 3D buildings. See ADR-0002.
-- **Database**: SQLite on the device via `expo-sqlite` + **Drizzle ORM** (`drizzle-orm/expo-sqlite`, migrations with `drizzle-kit`, live queries with `useLiveQuery`). No backend. See ADR-0003.
+- **Database**: SQLite on the device via `expo-sqlite` + **Drizzle ORM** (`drizzle-orm/expo-sqlite`, migrations with `drizzle-kit`, live queries with `useLiveQuery`). Public Venue catalog in **Supabase** (read-only, publishable key), cached in SQLite. No backend except the read-only Supabase catalog (ADR-0009). See ADR-0003.
 - **AI search**: Google Gemini (`generateContent`) called from the app, with a rule-based parser as fallback. See ADR-0006 (it supersedes ADR-0004, Mistral).
 - UI: React Native core components + `react-native-reanimated` + `react-native-gesture-handler` + `@gorhom/bottom-sheet`, icons from `@expo/vector-icons` (MaterialCommunityIcons), `expo-location`, `expo-linking` (Directions), `zod` (validating AI output).
 - Tests: `jest-expo` + `@testing-library/react-native`, mandatory for everything in `src/domain/`.
@@ -27,11 +27,12 @@ Install native-ish packages with `npx expo install <pkg>` (it picks versions mat
 - **Expo Go compatible only.** Don't add a library that needs custom native code (no MapLibre, no `@rnmapbox/maps`, no Firebase native modules). If something truly needs it, stop and ask.
 - **Never use a Google Maps Map ID** (`googleMapId`): it is billed. Style the Android map with the local JSON in `src/ui/mapStyle.ts` (`customMapStyle`), which is free.
 - **"Unverified" is never shown or filtered as accessible.** A Yes that no Player confirmed recently is shown as estimated. Any code path that could display or rank an Unverified pictogram as accessible is a bug.
+- **SUPABASE_SECRET_KEY never goes into the app**: no `EXPO_PUBLIC_` prefix, only scripts on the PC read it; the app only uses the publishable key.
 - **No secrets in git.** The Gemini key lives in `.env` (`EXPO_PUBLIC_GEMINI_API_KEY`). `.env` is git-ignored; `.env.example` is committed.
 - **Never send personal data to the AI.** Only the search sentence.
 - **US conventions in the UI**: English only, miles, 12-hour clock ("6:00 PM"), dates and "today" computed in `America/New_York`, whatever the phone's timezone.
 - **Accessibility of the app itself**: every pictogram and state has an icon **and** a text label (never color alone); every touchable has an `accessibilityLabel`; touch targets ≥ 44 pt; support Dynamic Type (no fixed heights on text containers).
-- **Demo data is fictional** (Venue, Player, charity and organization names). Never invent real organizations as partners.
+- **Demo data**: Players, Groups, charities and Sponsors are fictional; the 14 real Venues (ADR-0008) have demo-generated accessibility statuses, and 30 fictional Venues whose names end with "(demo)" are kept so every Pictogram state and Verified results can be shown. Never invent real organizations as partners.
 - Screens never import from `src/db` directly: they go through `src/data/` (repositories and hooks). That's what will let a real backend replace SQLite later.
 
 ## Project layout (target)

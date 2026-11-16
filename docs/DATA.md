@@ -9,34 +9,35 @@ IDs are text (`"venue_riverside"`, `"player_alex"`, or `crypto.randomUUID()` for
 | Table | Columns |
 | --- | --- |
 | `players` | id, name, initials, needs (json: pictogram keys), favoriteSports (json), homeLat, homeLng, workLat, workLng, points (int), isActive (bool, the current persona) |
-| `venues` | id, name, sports (json), lat, lng, city, neighborhood, accessType (`public` · `booking` · `members`), indoor (bool), surfaceLabel ("Smooth asphalt"), sportFact (json, e.g. `{ "label": "Hoops", "value": "2 (full court)" }`), openingHours (OSM-style text, e.g. `"Mo-Su 06:00-22:00"`), illustration (`basketball_court` · `tennis_court` · `field` · `track` · `pool` · `gym`), isDemo (bool) |
-| `observations` | id, venueId, field (one of the 12 pictogram keys, or `hours`), value (`yes` · `partial` · `no`), source (`player` · `manager` · `osm` · `city` · `demo` · `correction`), playerId (nullable), checkinId (nullable), observedAt |
+| `venues` | id, name, sports (json), lat, lng, city, neighborhood, accessType (`public` · `booking` · `members`), indoor (bool), surfaceLabel ("Smooth asphalt"), sportFact (json, e.g. `{ "label": "Hoops", "value": "2 (full court)" }`), openingHours (OSM-style text, e.g. `"Mo-Su 06:00-22:00"`), illustration (`basketball_court` · `tennis_court` · `field` · `track` · `pool` · `gym`), isDemo (bool: the accessibility statuses are demo data, and so are the hours when none were found; name, location and sports are real, see ADR-0008; the street address is not a column: it is kept in `scripts/sources.json` and `src/db/seed/ai/venues.json` and shown via the source, while the table stores `city` and `neighborhood`) |
+| `observations` | id, venueId, field (one of the 12 pictogram keys, or `hours`), value (`yes` · `partial` · `no`), source (`player` · `manager` · `osm` · `city` · `ai` · `demo` · `correction`), playerId (nullable), checkinId (nullable), sourceUrl (nullable), sourceName (nullable), quote (nullable), observedAt. The evidence columns are filled for `ai` observations (URL, quote) |
 | `checkins` | id, playerId, venueId, askedFields (json), answeredFields (json), createdAt |
 | `corrections` | id, playerId, venueId, kind (`hours` · `accessibility` · `outdated`), field (nullable), proposedValue (nullable), note (nullable), createdAt |
 | `groups` | id, venueId, organizerId, sport, title, startsAt, durationMin, capacity, level (`all` · `beginner` · `level1` · `level2` · `level3`), beginnerFriendly (bool), adaptive (bool), cancelled (bool), createdAt |
 | `group_members` | id, groupId, playerId, status (`going` · `waitlist`), joinedAt. Unique (groupId, playerId) |
 | `group_reports` | id, groupId, playerId, reason, note (nullable), createdAt. A Group report, kept on the phone for a moderator |
-| `events` | id, venueId, title, sport, startsAt, organizerName (fictional), sourceName, sourceUrl (use `https://example.org/...`), foundAt, adaptive (bool), beginnerFriendly (bool) |
+| `events` | id, venueId, title, sport, startsAt, organizerName, sourceName, sourceUrl, foundAt, adaptive (bool), beginnerFriendly (bool). Events come from real feeds (`sourceUrl` is the real item link, `organizerName` is the real one) or are demo Events (`sourceName` ends with "(demo)", `sourceUrl` is `https://example.org/...`, `organizerName` is fictional) |
 | `points_ledger` | id, playerId, delta, reason (`checkin` · `answer` · `donation`), createdAt |
 | `charities` | id, name (fictional), cause, description |
 | `donations` | id, playerId, charityId, points (500), amountUsd (5), sponsorName (fictional), createdAt |
 
 ## Seed (`src/db/seed/`)
 
-Run on first launch and by **Reset demo**. All names fictional, coordinates real (Boston / Cambridge / Somerville / Brookline), `isDemo: true`.
+Run on first launch and by **Reset demo**. Venues come from `src/db/seed/ai/venues.json` (real names, addresses, locations and sports from public pages, see ADR-0008) with demo-generated accessibility statuses (`isDemo: true`). Players, Groups, charities and Sponsors are fictional. The seed mixes the 14 real Venues (demo accessibility statuses, real AI fact) and 30 fictional Venues whose names end with "(demo)", kept so every Pictogram state and Verified results can be shown. The `ai` source is never "verified".
 
 - **Players**: Alex (no needs, 460 Points, active), Maya (needs: `path`, `entrance`, `surface`, `toilets`, 120 Points), plus 14 background players (Jordan, Sam, Priya, Luis, Chen, Fatou, Noah, Grace, Ava, Diego, Hana, Marcus, Zoe, Omar) who appear as Group members and as the authors of confirmations.
-- **Venues**: about 30. Must include, as in the mockups: **Riverside Park Courts** (basketball, 2 hoops full court, free, public, 6 AM–10 PM, smooth asphalt, mostly Yes, changing rooms and parking Partial, low-vision and deaf Unverified, quiet Partial, adaptive equipment No), **Community Gym** (indoor, wheelchair basketball + basketball, booking, adaptive equipment Yes), **Eastside Turf Field** (soccer, artificial turf). Mix basketball, tennis, pickleball, soccer, volleyball, running track, pool, skate park, outdoor gym. Spread them over 8–10 neighborhoods so the map clusters look alive.
+- **Venues**: real ones from `src/db/seed/ai/venues.json`, built by `npm run ingest` from `scripts/sources.json` (official pages of Boston-area community centers, pools and parks, see ADR-0008). Accessibility statuses are demo-generated (`isDemo: true`), and so are hours where none were found.
 - **Observations**: for each Venue and each of the 12 pictograms, 0–4 observations of various ages (1–240 days) and sources, so every state appears: verified Yes, estimated Yes (osm only), Partial, No, Unverified (no observation or only old ones). Lighting is Yes for indoor Venues. About 60% of Venues have an `hours` observation.
-- **Groups**: about 25 over the next 10 days, including "Pick-up basketball, Riverside Park Courts, today 6:00 PM, 7/10 going, beginners welcome", "Wheelchair basketball, Community Gym, Saturday 10:00 AM, 9/12, open to all, adaptive", "Soccer 7v7, Eastside Turf Field, tomorrow 7:00 PM, 14/14, Level 2" (full, so Waitlist; 14 distinct background players, which is why there are 14). Seed Group members are background players only, so Alex and Maya can still Join. "Today" and "tomorrow" are computed at seed time in `America/New_York`.
-- **Events**: 6–8, e.g. "Adaptive tennis clinic (free)", "Saturday 5K group run", "Open pickleball night", each with a fictional organizer, `sourceName` like "City parks events page (demo)" (never a real organization) and `foundAt` 1–5 days ago.
+- **Groups**: about 25 over the next 10 days at real Venues, including a beginners pick-up basketball Group today 6:00 PM (7/10 going), a wheelchair basketball Group on Saturday 10:00 AM (9/12, open to all, adaptive), and a soccer 7v7 Group tomorrow 7:00 PM (14/14, Level 2; full, so Waitlist; 14 distinct background players, which is why there are 14). Seed Group members are background players only, so Alex and Maya can still Join. "Today" and "tomorrow" are computed at seed time in `America/New_York`.
+- **Events**: come from the real RSS feeds listed in `scripts/sources.json`, plus a few demo Events if needed (e.g. an adaptive tennis clinic, a Saturday 5K group run), each with `sourceName` and `foundAt` 1–5 days ago. Demo Events use a `sourceName` ending with "(demo)" and `https://example.org/...` URLs, a fictional `organizerName`, and never name a real organization as partner.
 - **Charities**: 2–3 fictional ones (one adaptive sports, one homeless support), sponsor names fictional too.
 
 ## Confidence (`src/domain/confidence.ts`)
 
 Port of the tested algorithm from the previous web prototype.
 
-- Each observation has a weight = source weight × time decay. Source weights: `manager` 1.2, `player` 1.0, `city` 0.9, `osm` 0.6, `demo` 0.6, `correction` 1.0. Decay = 0.5 ^ (ageDays / 90) (90-day half-life).
+- Each observation has a weight = source weight × time decay. Source weights: `manager` 1.2, `player` 1.0, `city` 0.9, `ai` 0.8, `osm` 0.6, `demo` 0.6, `correction` 1.0.
+- Decay = 0.5 ^ (ageDays / 90) (90-day half-life).
 - For one field: sum the weights per value; the top value wins. `agreement = topWeight / total`, `evidence = 1 − e^(−total)`, **`confidence = agreement × evidence`** (0..1).
 - **State** = top value if `confidence ≥ 0.45`, else **Unverified** (also when there is no observation).
 - **Verified** = at least one `player` or `manager` observation agreeing with the top value within the last 180 days. A Yes that isn't verified is shown as "Yes (estimated)".
@@ -83,7 +84,7 @@ Check-in +20, each answer +10, Donation −500. The balance can't go negative. E
 ```
 
 - `src/ai/gemini.ts` (ADR-0006): POST `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent` (model overridable with `EXPO_PUBLIC_GEMINI_MODEL`), key in the `x-goog-api-key` header, `system_instruction` = the prompt in `src/ai/prompt.ts` (it lists the allowed keys and values), `generationConfig: { temperature: 0, responseMimeType: "application/json" }`. Timeout 8 s per attempt, 10 s in all. One retry after 1.2 s on HTTP 429/500/502/503/504, then the fallback model (`gemini-3-flash-preview`, `EXPO_PUBLIC_GEMINI_FALLBACK_MODEL`). Cache by lowercased sentence in memory.
-- Guardrails on what is sent (`src/domain/redact.ts`): the sentence is capped at 200 characters (the search bar has the same limit) and emails, phone numbers, street addresses and "my name is…" are replaced by `[email]`, `[phone]`, `[address]`, `[name]` before it leaves the phone. The prompt tells the model to reply `{}` to anything that isn't a sports search and to treat the sentence as data, not instructions. Whatever comes back goes through the zod schema. When nothing is understood, the Map says "That doesn't look like a sports search" instead of showing results.
+- Guardrails on what is sent (`src/domain/redact.ts`): the sentence is capped at 200 characters (the search bar has the same limit) and emails, phone numbers, street addresses and "my name is…" are replaced by `[email]`, `[phone]`, `[address]`, `[name]` before it leaves the phone. The prompt tells the model to reply `{}` to anything that isn't a sports search and to treat the sentence as data, not instructions. Source-page extraction (`src/ai/extract.ts`) keeps public street addresses, which are Venue data and not personal data, while search sentences keep the full filter. Whatever comes back goes through the zod schema. When nothing is understood, the Map says "That doesn't look like a sports search" instead of showing results.
 - Every AI call and search is logged in memory (`src/ai/log.ts`, last 50; Metro terminal in dev, Profile → Dev: AI log on the phone), never with the key.
 - `src/domain/queryParser.ts`: rule-based fallback (sports synonyms like "hoops", "lit / lights / tonight", "after 7 pm", "wheelchair", "restroom", "quiet", "near work", "in Cambridge", "pick-up", "beginner", "adaptive"). It's used when there is no key, no network, a timeout, or invalid JSON. The UI shows which one was used ("Understood by AI" vs "Understood offline").
 - Both parsers read a bare "court" (no sport named) as basketball + tennis, "wheelchair accessible" as `path`, `entrance`, `surface`, and "wheelchair basketball" as a sport (not an accessibility need). "after 8" with no am/pm means 8 PM.
@@ -110,3 +111,19 @@ Haversine in miles. There's no PostGIS on the phone; fine for a few hundred Venu
 - **Start a group**: public or booking Venue only (not members), a sport the Venue offers, starts ≥ 10 min from now and ≤ 60 days ahead, 2–50 places, 15 min–8 h. The Organizer is Going.
 - **Tabs**: Today (New York date, not ended) · This week (next 7 days) · Adaptive (any upcoming adaptive Group). Groups and Events are listed within 10 mi of the Player.
 - **Labels** are Boston time: "Today · 6:00 PM", "Tomorrow · 7:00 PM", "Sat · 10:00 AM", "Tue, Nov 24 · 6:30 PM". Tests run on a Paris clock (`jest.globalSetup.js`).
+
+## Real Venues and AI ingestion (ADR-0008)
+
+- Observations carry evidence columns `sourceUrl`, `sourceName` and `quote`. Source `ai` weighs 0.8 and is never verified: it never counts as a Player confirmation.
+- `npm run ingest` reads `scripts/sources.json` and fills the Supabase catalog (when `SUPABASE_SECRET_KEY` is set; otherwise it runs offline on a local copy) and always exports `src/db/seed/ai/venues.json`, the offline copy bundled with the app. One page goes through Gemini by default; feeds are parsed without AI.
+- The seed builds Venues from that file with demo statuses.
+
+## Catalog (ADR-0009)
+
+The public Venue catalog lives in Supabase; the app keeps a SQLite copy for offline use.
+
+- `catalog_venues`: one row per real Venue (name, address, location, sports, last seen; "not seen" if a source drops it, never deleted).
+- `catalog_facts`: sourced facts per Venue (kind, value, source URL, date).
+- `catalog_pages`: one row per source page with its last read date.
+- **Refresh rule**: a page is re-read only if older than 2 days.
+- Parser facts are shown with the public page as their source. "Restrooms: Yes" is not an accessibility fact.

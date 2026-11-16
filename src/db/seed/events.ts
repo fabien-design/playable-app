@@ -8,7 +8,7 @@ type EventSpec = Omit<NewEvent, "startsAt" | "foundAt"> & { dayOffset: number; h
 const SPECS: EventSpec[] = [
   {
     id: "event_adaptive_tennis_clinic",
-    venueId: "venue_harborview_tennis",
+    venueId: "boston-common",
     title: "Adaptive tennis clinic (free)",
     sport: "tennis",
     organizerName: "Open Court Adaptive Club",
@@ -22,7 +22,7 @@ const SPECS: EventSpec[] = [
   },
   {
     id: "event_saturday_5k",
-    venueId: "venue_arborway_field",
+    venueId: "franklin-park",
     title: "Saturday 5K group run",
     sport: "running",
     organizerName: "Pond Loop Runners",
@@ -36,9 +36,9 @@ const SPECS: EventSpec[] = [
   },
   {
     id: "event_open_pickleball_night",
-    venueId: "venue_kendall_pickleball",
+    venueId: "bcyf-tobin",
     title: "Open pickleball night",
-    sport: "pickleball",
+    sport: "basketball",
     organizerName: "Kendall Paddle Collective",
     sourceName: "Community calendar (demo)",
     sourceUrl: "https://example.org/calendar/open-pickleball-night",
@@ -50,9 +50,9 @@ const SPECS: EventSpec[] = [
   },
   {
     id: "event_boccia_open_session",
-    venueId: "venue_adaptive_hall",
+    venueId: "bcyf-hyde-park",
     title: "Boccia open session",
-    sport: "boccia",
+    sport: "fitness",
     organizerName: "Bayside Adaptive Sports",
     sourceName: "Adaptive sports newsletter (demo)",
     sourceUrl: "https://example.org/newsletter/boccia-open-session",
@@ -64,7 +64,7 @@ const SPECS: EventSpec[] = [
   },
   {
     id: "event_learn_to_swim",
-    venueId: "venue_back_bay_pool",
+    venueId: "bcyf-paris-street-pool",
     title: "Learn-to-swim for adults",
     sport: "swimming",
     organizerName: "Back Bay Swim Society",
@@ -78,9 +78,9 @@ const SPECS: EventSpec[] = [
   },
   {
     id: "event_skate_jam",
-    venueId: "venue_assembly_skate",
+    venueId: "somerville-recreation",
     title: "Beginner skate jam",
-    sport: "skateboarding",
+    sport: "soccer",
     organizerName: "Mystic Skate Crew",
     sourceName: "Neighborhood forum (demo)",
     sourceUrl: "https://example.org/forum/beginner-skate-jam",
@@ -92,9 +92,9 @@ const SPECS: EventSpec[] = [
   },
   {
     id: "event_wheelchair_basketball_tryout",
-    venueId: "venue_community_gym",
+    venueId: "bcyf-condon",
     title: "Wheelchair basketball open practice",
-    sport: "wheelchair_basketball",
+    sport: "basketball",
     organizerName: "South End Rollers",
     sourceName: "Adaptive sports newsletter (demo)",
     sourceUrl: "https://example.org/newsletter/wheelchair-open-practice",
