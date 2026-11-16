@@ -5,6 +5,18 @@ import * as path from "path";
 import { extractFromText } from "../src/ai/extract";
 import type { VenueExtraction } from "../src/ai/extraction";
 import { htmlToText, parseIcal, parseRss } from "../src/ai/sourceText";
+import { geocodeAddress } from "../src/data/geocode";
+import { geocodeQueue } from "./catalog/geocodeQueue";
+import { findMatch, parkQuery, slugId } from "./catalog/match";
+import {
+  createMemoryStore,
+  importVenuesJson,
+  supabaseFromEnv,
+  toVenuesJson,
+  type CatalogStore,
+  type NewFact,
+} from "./catalog/store";
+import { openingHoursFrom, parseParkList, parseParkPage, toFacts } from "./urbn/parse";
 
 const ROOT = path.resolve(__dirname, "..");
 const UA = "PlayableDemoBot/1.0 (education project)";
@@ -116,8 +128,162 @@ export function mergeFacts(out: Out, ex: VenueExtraction, page: Page): void {
   if (v.openingHours) out.openingHours = v.openingHours;
 }
 
+export type CrawlSummary = {
+  read: number;
+  skippedFresh: number;
+  created: string[];
+  enriched: string[];
+  notFound: string[];
+  other: number;
+};
+
+export type CrawlDeps = {
+  store: CatalogStore;
+  now: Date;
+  sleep: (ms: number) => Promise<void>;
+  fetchPage: (url: string) => Promise<string>;
+  geocode: (q: string) => Promise<{ lat: number; lng: number } | null>;
+  maxAgeDays?: number;
+  limit?: number;
+};
+
+const URBN_LIST = "https://urbnparks.com/boston/basketball-parks-boston/";
+
+export async function runUrbnCrawl(deps: CrawlDeps): Promise<CrawlSummary> {
+  const { store, now } = deps;
+  const sum: CrawlSummary = { read: 0, skippedFresh: 0, created: [], enriched: [], notFound: [], other: 0 };
+  let listHtml: string;
+  try {
+    listHtml = await deps.fetchPage(URBN_LIST);
+  } catch (e) {
+    console.warn(`urbnparks list failed: ${e instanceof Error ? e.message : String(e)}`);
+    return sum;
+  }
+  await store.recordPage(URBN_LIST, "list", now, 200);
+  const links = parseParkList(listHtml);
+  const due = await store.pagesDue(links, now, deps.maxAgeDays ?? 2);
+  sum.skippedFresh = links.length - due.length;
+  const todo = deps.limit !== undefined ? due.slice(0, deps.limit) : due;
+  const seen: string[] = [];
+  const known = await store.allFacts();
+  for (const url of links) {
+    if (todo.includes(url)) continue;
+    const f = known.find((x) => x.sourceUrl === url);
+    if (f) seen.push(f.venueId);
+  }
+  let first = true;
+  for (const url of todo) {
+    if (!first) await deps.sleep(1000);
+    first = false;
+    let html: string;
+    try {
+      html = await deps.fetchPage(url);
+    } catch (e) {
+      console.warn(`skip ${url}: ${e instanceof Error ? e.message : String(e)}`);
+      continue;
+    }
+    sum.read++;
+    const page = parseParkPage(html, url);
+    if (!page) {
+      sum.other++;
+      await store.recordPage(url, "other", now, 200);
+      continue;
+    }
+    const venues = await store.allVenues();
+    const match = findMatch({ name: page.name }, venues);
+    const hours = openingHoursFrom(page.hoursText);
+    let venueId: string;
+    if (match) {
+      venueId = match.id;
+      const sports = [...new Set([...(match.sports ?? []), ...page.sports])];
+      await store.upsertVenue({ ...match, sports, ...(hours && !match.openingHours ? { openingHours: hours } : {}) });
+      sum.enriched.push(venueId);
+    } else {
+      const q = parkQuery(page.name, page.neighborhood);
+      const [hit] = await geocodeQueue([q], deps.geocode, { sleep: deps.sleep });
+      if (!hit) {
+        sum.notFound.push(page.name);
+        await store.recordPage(url, "park", now, 200);
+        continue;
+      }
+      venueId = slugId(page.name);
+      await store.upsertVenue({
+        id: venueId,
+        name: page.name,
+        lat: hit.lat,
+        lng: hit.lng,
+        sports: page.sports,
+        ...(hours ? { openingHours: hours } : {}),
+        firstSeenAt: now.toISOString(),
+      });
+      sum.created.push(venueId);
+    }
+    seen.push(venueId);
+    const facts: NewFact[] = toFacts(page, url).map((f) => ({ ...f, observedAt: now.toISOString() }));
+    await store.addFacts(venueId, url, facts);
+    await store.recordPage(url, "park", now, 200);
+  }
+  await store.markNotSeen("https://urbnparks.com/", seen, now);
+  return sum;
+}
+
+export async function exportOffline(store: CatalogStore, outFile: string, generatedAt: string): Promise<void> {
+  const json = await toVenuesJson(store, generatedAt, MODEL);
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  fs.writeFileSync(outFile, JSON.stringify(json, null, 2));
+}
+
+export async function pickStore(
+  env: Record<string, string | undefined>,
+): Promise<{ store: CatalogStore; mode: "supabase" | "offline" }> {
+  const seed = path.join(ROOT, "src", "db", "seed", "ai", "venues.json");
+  // Fixture runs never reach Supabase, whatever the env holds.
+  const sb = env.INGEST_FIXTURES === "1" ? null : supabaseFromEnv(env);
+  if (sb) {
+    if ((await sb.allVenues()).length === 0 && fs.existsSync(seed)) {
+      await importVenuesJson(sb, JSON.parse(fs.readFileSync(seed, "utf8")));
+      console.log(`bootstrapped Supabase from venues.json (${(await sb.allVenues()).length} venues)`);
+    }
+    return { store: sb, mode: "supabase" };
+  }
+  const store = createMemoryStore();
+  if (fs.existsSync(seed)) await importVenuesJson(store, JSON.parse(fs.readFileSync(seed, "utf8")));
+  return { store, mode: "offline" };
+}
+
+function flagNumber(argv: string[], name: string, fallback?: number): number | undefined {
+  const i = argv.indexOf(name);
+  if (i < 0) return fallback;
+  const n = Number(argv[i + 1]);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+function urbnFixture(url: string): string {
+  const dir = path.join(__dirname, "fixtures", "urbn");
+  if (url === URBN_LIST) return fs.readFileSync(path.join(dir, "list.html"), "utf8");
+  const slug = url.replace(/\/+$/, "").split("/").pop() ?? "";
+  for (const c of [slug, slug.replace(/-park$/, "")]) {
+    const f = path.join(dir, `${c}.html`);
+    if (fs.existsSync(f)) return fs.readFileSync(f, "utf8");
+  }
+  return "<html><body></body></html>";
+}
+
+async function realFetch(url: string): Promise<string> {
+  const res = await fetch(url, { headers: { "User-Agent": UA } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
 async function main(): Promise<void> {
   loadEnv();
+  const argv = process.argv.slice(2);
+  const picked = FIXTURES ? { store: createMemoryStore(), mode: "offline" as const } : await pickStore(process.env);
+  const { store, mode } = picked;
+
+  console.log(
+    FIXTURES ? "offline: fixtures" : mode === "supabase" ? "mode: supabase" : "offline: Supabase not configured",
+  );
   const sources: Source[] = JSON.parse(fs.readFileSync(path.join(__dirname, "sources.json"), "utf8"));
   let aiLeft = aiLimit(process.argv.slice(2), process.env);
   const key = FIXTURES ? "fixture" : process.env.EXPO_PUBLIC_GEMINI_API_KEY;
@@ -189,11 +355,59 @@ async function main(): Promise<void> {
     if (v) (outs.get(v.id) as Out).events.push({ title: it.title, startsAt: it.startsAt, url: it.url, sourceName: it.sourceName });
   }
 
+  for (const o of outs.values()) {
+    const { facts, events: _e, sources: _s, ...venue } = o;
+    await store.upsertVenue(venue as never);
+    const byUrl = new Map<string, NewFact[]>();
+    const at = new Date().toISOString();
+    for (const f of facts) {
+      const list = byUrl.get(f.sourceUrl) ?? [];
+      list.push({
+        field: f.field,
+        value: f.value as NewFact["value"],
+        quote: f.quote,
+        sourceUrl: f.sourceUrl,
+        sourceName: f.sourceName,
+        method: "ai",
+        observedAt: at,
+      });
+      byUrl.set(f.sourceUrl, list);
+    }
+    for (const [url, list] of byUrl) await store.addFacts(o.id, url, list);
+  }
+
+  if (FIXTURES && process.env.INGEST_URBN !== "1") {
+    const target = process.env.INGEST_OUT || path.join(ROOT, "src", "db", "seed", "ai", "venues.json");
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const legacy = { generatedAt: new Date().toISOString(), model: MODEL, venues: [...outs.values()] };
+    fs.writeFileSync(target, JSON.stringify(legacy, null, 2));
+    console.log(`Wrote ${legacy.venues.length} venues to ${target}`);
+    return;
+  }
+  const summary = await runUrbnCrawl({
+    store,
+    now: new Date(),
+    sleep: async (ms) => {
+      if (!FIXTURES) await wait(ms);
+    },
+    fetchPage: async (url) => (FIXTURES ? urbnFixture(url) : realFetch(url)),
+    geocode: async (q) => {
+      if (FIXTURES) return { lat: 42.3601, lng: -71.0589 };
+      const hit = await geocodeAddress(q);
+      return hit ? { lat: hit.lat, lng: hit.lng } : null;
+    },
+    maxAgeDays: flagNumber(argv, "--max-age-days", 2),
+    limit: flagNumber(argv, "--limit"),
+  });
+  console.log(`read: ${summary.read}`);
+  console.log(`skipped (fresh): ${summary.skippedFresh}`);
+  console.log(`new: ${summary.created.length}`);
+  console.log(`enriched: ${summary.enriched.length}`);
+  console.log(`not found: ${summary.notFound.length}${summary.notFound.length ? ` (${summary.notFound.join(", ")})` : ""}`);
+
   const target = process.env.INGEST_OUT || path.join(ROOT, "src", "db", "seed", "ai", "venues.json");
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  const result = { generatedAt: new Date().toISOString(), model: MODEL, venues: [...outs.values()] };
-  fs.writeFileSync(target, JSON.stringify(result, null, 2));
-  console.log(`Wrote ${result.venues.length} venues to ${target}`);
+  await exportOffline(store, target, new Date().toISOString());
+  console.log(`Wrote catalog to ${target}`);
 }
 
 if (require.main === module) {
