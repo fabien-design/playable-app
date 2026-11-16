@@ -24,10 +24,12 @@ const FIELD_KEYS: string[] = [...PICTOGRAM_KEYS, "hours"];
 export function buildExtractionPrompt(): string {
   return [
     "Extract sports venues, accessibility facts and events from the source text. Reply with JSON only: { venues: [...] }.",
+    "List EVERY venue named on the page, with one entry per venue, even when it has no facts. Never skip a venue and never merge two venues.",
     "Each venue: name, address, lat, lng, sports, accessType (public|booking|members), indoor, surfaceLabel, openingHours (OpenStreetMap format), facts, events.",
     `Allowed fact field keys: ${FIELD_KEYS.join(", ")}.`,
     `Allowed sport keys: ${SPORT_KEYS.join(", ")}.`,
     "Opening-hours rules must be separated by \"; \" (semicolon and space), never by commas.",
+    "Quote facts verbatim, for example lighting is yes from 'Lighted' and no from 'No Lighting'.",
     "Each fact: { field, value: yes|partial|no, confidence 0..1, quote }.",
     "The quote must be copied verbatim from the source text. Facts without a verbatim quote are discarded.",
     "Never infer accessibility without an explicit statement in the source. If the source is silent, omit the fact.",
