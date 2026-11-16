@@ -49,7 +49,13 @@ export function findMatch<T extends Existing>(candidate: Candidate, existing: T[
   return best;
 }
 
+// Towns next to Boston that urbnparks files as neighborhoods.
+const TOWNS = ["Brookline", "Cambridge", "Somerville", "Newton", "Quincy", "Watertown", "Medford", "Chelsea"];
+
 export function parkQuery(name: string, neighborhood?: string | null): string {
-  const hood = (neighborhood ?? "").replace(/\bBoston\b/gi, "").trim();
-  return hood ? `${name}, ${hood}, Boston, MA` : `${name}, Boston, MA`;
+  // Nominatim finds nothing when a Boston neighborhood is added ("Polcari Playground, Downtown, Boston, MA"),
+  // so the neighborhood is only used when it is a separate town.
+  const hood = (neighborhood ?? "").toLowerCase();
+  const town = TOWNS.find((t) => hood.includes(t.toLowerCase()));
+  return town ? `${name}, ${town}, MA` : `${name}, Boston, MA`;
 }

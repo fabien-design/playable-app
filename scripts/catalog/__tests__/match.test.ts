@@ -49,8 +49,10 @@ describe("findMatch", () => {
 
 describe("parkQuery", () => {
   it("builds queries", () => {
-    expect(parkQuery("Polcari Playground", "Downtown Boston") === "Polcari Playground, Downtown, Boston, MA").toBe(true);
-    expect(parkQuery("Smith Playground", "Allston-Brighton") === "Smith Playground, Allston-Brighton, Boston, MA").toBe(true);
+    expect(parkQuery("Polcari Playground", "Downtown Boston") === "Polcari Playground, Boston, MA").toBe(true);
+    expect(parkQuery("Smith Playground", "Allston-Brighton") === "Smith Playground, Boston, MA").toBe(true);
+    expect(parkQuery("Sennott Park", "Cambridge") === "Sennott Park, Cambridge, MA").toBe(true);
+    expect(parkQuery("Waldstein Playground", "Brookline") === "Waldstein Playground, Brookline, MA").toBe(true);
   });
   it("handles empty or Boston neighborhood", () => {
     expect(parkQuery("Polcari Playground", null) === "Polcari Playground, Boston, MA").toBe(true);
