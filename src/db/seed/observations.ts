@@ -63,6 +63,33 @@ function pickWeighted(rand: () => number): ProfileName {
   return WEIGHTED[0][0];
 }
 
+export type SeedFact = {
+  field: string;
+  value: string;
+  quote?: string;
+  sourceUrl?: string;
+  sourceName?: string;
+  observedAt?: string;
+  method?: "ai" | "parser";
+};
+
+/** Turns a sourced venues.json fact into an observation row (source "city" for parser facts, else "ai"). */
+export function factToObservation(fact: SeedFact, venueId: string): NewObservation {
+  return {
+    id: `obs_${venueId}_${fact.field}_fact`,
+    venueId,
+    field: fact.field as FieldKey,
+    value: fact.value as ObservationValue,
+    source: fact.method === "parser" ? "city" : "ai",
+    playerId: null,
+    checkinId: null,
+    observedAt: fact.observedAt ?? realFile.generatedAt,
+    sourceUrl: fact.sourceUrl,
+    sourceName: fact.sourceName,
+    quote: fact.quote,
+  };
+}
+
 function buildRealObservations(venues: NewVenue[], now: Date): NewObservation[] {
   const rand = mulberry32(20261110);
   const rows: NewObservation[] = [];
@@ -95,19 +122,8 @@ function buildRealObservations(venues: NewVenue[], now: Date): NewObservation[] 
     if (venue.openingHours) add("hours", "yes");
 
     (real?.facts ?? []).forEach((f, i) => {
-      rows.push({
-        id: `obs_${venue.id}_${f.field}_ai${i}`,
-        venueId: venue.id,
-        field: f.field as FieldKey,
-        value: f.value as ObservationValue,
-        source: "ai",
-        playerId: null,
-        checkinId: null,
-        observedAt: realFile.generatedAt,
-        sourceUrl: f.sourceUrl,
-        sourceName: f.sourceName,
-        quote: f.quote,
-      });
+      const o = factToObservation(f, venue.id);
+      rows.push({ ...o, id: `obs_${venue.id}_${f.field}_ai${i}` });
     });
   });
 

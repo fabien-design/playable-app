@@ -59,7 +59,7 @@ const REAL_VENUES: NewVenue[] = realFile.venues.map((r, i) => {
     indoor: x.indoor ?? isCenter,
     surfaceLabel: x.surfaceLabel ?? (first === "swimming" ? "Pool" : isCenter ? "Wood" : null),
     sportFact: null,
-    openingHours: x.openingHours ?? (i === 13 ? null : pool[i % pool.length]),
+    openingHours: x.openingHours ?? pool[i % pool.length],
     illustration: ILLUSTRATION[first] ?? "gym",
     isDemo: true,
   };

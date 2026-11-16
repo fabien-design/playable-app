@@ -6,10 +6,13 @@ import { statusSourceText } from "@/domain/venueText";
 
 import real from "../ai/venues.json";
 import { buildSeed } from "../data";
+import { factToObservation } from "../observations";
 
 const NOW = new Date("2026-11-16T14:00:00Z"); // Monday 9:00 AM in New York
 const seed = buildSeed(NOW);
 const realIds = real.venues.map((v) => v.id);
+const REAL = real.venues.length;
+const TOTAL = REAL + 30;
 const isFictional = (v: { name: string }) => v.name.endsWith(" (demo)");
 const realVenues = () => seed.venues.filter((v) => realIds.includes(v.id));
 const fictionalVenues = () => seed.venues.filter((v) => !realIds.includes(v.id));
@@ -29,10 +32,10 @@ describe("real seed: venues", () => {
     expect(realIds.every((id) => ids.has(id))).toBe(true);
   });
 
-  it("has 44 venues with unique ids: 14 real and 30 fictional", () => {
-    expect(seed.venues.length).toBe(44);
-    expect(new Set(seed.venues.map((v) => v.id)).size).toBe(44);
-    expect(realVenues().length).toBe(14);
+  it("has venues.json count plus 30 fictional venues, with unique ids", () => {
+    expect(seed.venues.length).toBe(TOTAL);
+    expect(new Set(seed.venues.map((v) => v.id)).size).toBe(TOTAL);
+    expect(realVenues().length).toBe(REAL);
     expect(fictionalVenues().length).toBe(30);
   });
 
@@ -61,10 +64,10 @@ describe("real seed: venues", () => {
     expect(seed.venues.every((v) => v.isDemo)).toBe(true);
   });
 
-  it("gives at least 10 of the 14 real venues readable opening hours", () => {
-    expect(realVenues()).toHaveLength(14);
+  it("gives at least 70% of real venues readable opening hours", () => {
+    expect(realVenues()).toHaveLength(REAL);
     const readable = realVenues().filter((v) => parseHours(v.openingHours).kind !== "unknown");
-    expect(readable.length).toBeGreaterThanOrEqual(10);
+    expect(readable.length).toBeGreaterThanOrEqual(Math.ceil(REAL * 0.7));
   });
 });
 
@@ -88,10 +91,10 @@ describe("fictional venues: observations", () => {
 });
 
 describe("real seed: observations", () => {
-  it("only gives real venues demo and ai observations, never verified", () => {
+  it("only gives real venues demo, ai and city observations, never verified", () => {
     const ids = new Set(realIds);
     const rows = seed.observations.filter((o) => ids.has(o.venueId));
-    expect(rows.every((o) => o.source === "demo" || o.source === "ai")).toBe(true);
+    expect(rows.every((o) => o.source === "demo" || o.source === "ai" || o.source === "city")).toBe(true);
     const verified = realVenues().some((v) => PICTOGRAM_KEYS.some((k) => computeStatus(obsFor(v.id, k), NOW).verified));
     expect(verified).toBe(false);
   });
@@ -220,5 +223,74 @@ describe("real seed: groups", () => {
 
   it("is deterministic", () => {
     expect(buildSeed(NOW)).toEqual(seed);
+  });
+});
+
+describe("factToObservation", () => {
+  const base = { field: "lighting", value: "yes", quote: "Lights: Yes", sourceUrl: "https://urbnparks.com/x", sourceName: "urbnparks.com" };
+  const AT = "2026-11-01T00:00:00.000Z";
+
+  it("maps a parser fact to a city observation, copying its details", () => {
+    const o = factToObservation({ ...base, method: "parser" } as never, "v1");
+    expect(o.source).toBe("city");
+    expect([o.venueId, o.field, o.value, o.quote, o.sourceUrl, o.sourceName]).toEqual(["v1", "lighting", "yes", "Lights: Yes", base.sourceUrl, "urbnparks.com"]);
+    expect(typeof o.observedAt).toBe("string");
+  });
+
+  it("maps an AI fact (no method) to an ai observation", () => {
+    const o = factToObservation({ ...base, sourceName: "Guide" } as never, "v2");
+    expect(o.source).toBe("ai");
+    expect([o.venueId, o.field, o.value, o.quote, o.sourceName]).toEqual(["v2", "lighting", "yes", "Lights: Yes", "Guide"]);
+    expect(AT).toBeTruthy();
+  });
+});
+
+describe("extended venues list", () => {
+  const synthetic = Array.from({ length: 20 }, (_, i) => ({
+    id: `synthetic-${i + 1}`,
+    name: `Synthetic Court ${i + 1}`,
+    address: "1 Test Street, Boston, MA",
+    lat: 42.35 + i * 0.001,
+    lng: -71.06 - i * 0.001,
+    sports: ["basketball"],
+    facts: [{ field: "lighting", value: "yes", quote: "Lights: Yes", sourceUrl: "https://urbnparks.com/s", sourceName: "urbnparks.com", method: "parser" }],
+    events: [],
+    sources: [{ url: "https://urbnparks.com/s", name: "urbnparks.com" }],
+  }));
+  const load = () => {
+    let out!: typeof import("../data");
+    jest.isolateModules(() => {
+      jest.doMock("../ai/venues.json", () => ({ ...real, venues: [...real.venues, ...synthetic] }));
+      out = require("../data");
+    });
+    jest.dontMock("../ai/venues.json");
+    return out.buildSeed(NOW);
+  };
+  const ext = load();
+  const synIds = new Set(synthetic.map((s) => s.id));
+
+  it("has 34 real plus 30 fictional venues, unique ids", () => {
+    expect(ext.venues.length).toBe(real.venues.length + 20 + 30);
+    expect(new Set(ext.venues.map((v) => v.id)).size).toBe(ext.venues.length);
+  });
+
+  it("gives every synthetic venue a demo observation", () => {
+    for (const id of synIds) expect(ext.observations.some((o) => o.venueId === id && o.source === "demo")).toBe(true);
+  });
+
+  it("turns the parser lighting fact into a city observation that is not verified", () => {
+    for (const id of synIds) {
+      const rows = ext.observations.filter((o) => o.venueId === id && o.field === "lighting");
+      const city = rows.find((o) => o.source === "city");
+      expect(city?.quote).toBe("Lights: Yes");
+      expect(computeStatus(rows, NOW).verified).toBe(false);
+    }
+  });
+
+  it("keeps 15-25 groups at venues offering the sport, deterministic", () => {
+    expect(ext.groups.length).toBeGreaterThanOrEqual(15);
+    expect(ext.groups.length).toBeLessThanOrEqual(25);
+    expect(ext.groups.every((g) => !!ext.venues.find((v) => v.id === g.venueId)?.sports.includes(g.sport))).toBe(true);
+    expect(load()).toEqual(ext);
   });
 });
