@@ -6,6 +6,7 @@ import { parseQuery } from "@/domain/queryParser";
 import { rankVenues, type RankableVenue } from "@/domain/ranking";
 import { resolveOrigin, type SearchFilters } from "@/domain/search";
 
+import real from "../ai/venues.json";
 import { buildSeed } from "../data";
 
 const NOW = new Date("2026-11-16T14:00:00Z");
@@ -46,7 +47,7 @@ describe("slice 2 on the real seed", () => {
   const sentence = parseQuery("basketball court near me");
 
   it("ranks the fictional (demo) venues too", () => {
-    expect(venues.length).toBe(44);
+    expect(venues.length).toBe(real.venues.length + 30);
     expect(venues.some((v) => v.name.endsWith(" (demo)"))).toBe(true);
   });
 
