@@ -35,7 +35,8 @@ const HOURS_BY_KIND: Record<string, string[]> = {
   other: ["Mo-Su 06:00-21:00"],
 };
 
-function cityOf(address: string) {
+function cityOf(address?: string | null) {
+  if (!address || !address.trim()) return "Boston";
   const parts = address.split(",").map((s) => s.trim());
   return parts.length >= 2 ? parts[parts.length - 2] : parts[0];
 }
