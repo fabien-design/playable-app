@@ -170,4 +170,41 @@ describe("ExtractionReview", () => {
     const v = onConfirm.mock.calls[0][0].venues[0];
     expect(v.name === "Riverside Court" && v.facts.length === 0).toBe(true);
   });
+
+  describe("placements", () => {
+    const withPlacements = (placements: ({ lat: number; lng: number; label: string } | null)[], onMovePin = jest.fn(), onConfirm = jest.fn()) => (
+      <ExtractionReview extraction={extraction} sourceName="City Parks Flyer" onConfirm={onConfirm} onCancel={jest.fn()} placements={placements} onMovePin={onMovePin} />
+    );
+
+    it("shows the placement label", async () => {
+      await render(withPlacements([{ lat: 1, lng: 2, label: "16 Stillman St, Boston" }]));
+      expect(screen.getByText(/Placed at: 16 Stillman St, Boston/)).toBeTruthy();
+    });
+
+    it("shows Not placed yet when the placement is null", async () => {
+      await render(withPlacements([null]));
+      expect(screen.getByText(/Not placed yet/)).toBeTruthy();
+    });
+
+    it("calls onMovePin with the venue index", async () => {
+      const onMovePin = jest.fn();
+      await render(withPlacements([null], onMovePin));
+      await fireEvent.press(screen.getByLabelText("Move pin for Riverside Court"));
+      expect(onMovePin).toHaveBeenCalledWith(0);
+    });
+
+    it("keeps Add to map enabled when a placement is null", async () => {
+      const onConfirm = jest.fn();
+      await render(withPlacements([null], jest.fn(), onConfirm));
+      await fireEvent.press(screen.getByLabelText("Add to map"));
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows no placement UI without placements", async () => {
+      await render(setup().element);
+      expect(screen.queryByText(/Placed at/)).toBeNull();
+      expect(screen.queryByText(/Not placed yet/)).toBeNull();
+      expect(screen.queryByLabelText("Move pin for Riverside Court")).toBeNull();
+    });
+  });
 });

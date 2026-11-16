@@ -13,6 +13,8 @@ type Props = {
   sourceName: string;
   onConfirm: (e: VenueExtraction) => void;
   onCancel: () => void;
+  placements?: ({ lat: number; lng: number; label: string } | null)[];
+  onMovePin?: (index: number) => void;
 };
 
 const VALUE_WORDS = { yes: "Yes", partial: "Partial", no: "No" } as const;
@@ -21,7 +23,7 @@ function fieldLabel(field: string): string {
   return field === "hours" ? "Hours" : getPictogram(field as Parameters<typeof getPictogram>[0]).label;
 }
 
-export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel }: Props) {
+export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel, placements, onMovePin }: Props) {
   const readable = extraction.venues;
   const noFacts = readable.length > 0 && readable.every((v) => v.facts.length === 0);
   const [off, setOff] = useState<Set<string>>(new Set());
@@ -73,6 +75,20 @@ export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel }
       {readable.map((v, vi) => (
         <View key={vi} style={styles.venue}>
           <Text style={styles.name}>{v.name}</Text>
+          {placements ? (
+            <>
+              <Text style={styles.note}>{placements[vi] ? `Placed at: ${placements[vi]!.label}` : "Not placed yet"}</Text>
+              <Pressable
+                onPress={() => onMovePin?.(vi)}
+                accessibilityRole="button"
+                accessibilityLabel={`Move pin for ${v.name}`}
+                style={styles.move}
+              >
+                <Icon name="map-marker-radius" size={20} color={colors.navy700} />
+                <Text style={styles.moveText}>Move pin</Text>
+              </Pressable>
+            </>
+          ) : null}
           {noFacts && summary(v) ? <Text style={styles.note}>{summary(v)}</Text> : null}
           {noFacts ? <Text style={styles.note}>AI read this page but found no accessibility facts on it</Text> : null}
           {v.facts.map((f, fi) => {
@@ -117,6 +133,8 @@ const styles = StyleSheet.create({
   venue: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md, gap: space.sm, borderWidth: 1, borderColor: colors.line },
   name: { ...type.h2, color: colors.ink },
   fact: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, minHeight: minTouch, paddingVertical: space.xs },
+  move: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: minTouch, alignSelf: "flex-start" },
+  moveText: { ...type.small, fontWeight: "600", color: colors.navy700 },
   factOff: { opacity: 0.5 },
   factBody: { flex: 1, gap: 2 },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },

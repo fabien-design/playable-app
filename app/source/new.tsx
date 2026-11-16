@@ -7,11 +7,12 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View
 import { extractFromImage, extractFromText } from "@/ai/extract";
 import type { VenueExtraction } from "@/ai/extraction";
 import { htmlToText } from "@/ai/sourceText";
-import { geocodeAddress } from "@/data/geocode";
+import { geocodeVenue } from "@/data/geocode";
 import { saveExtractionToApp } from "@/data/ingest";
 import { getLastMapCenter } from "@/data/mapCenter";
 import { Button } from "@/ui/components/Button";
 import { ExtractionReview } from "@/ui/components/ExtractionReview";
+import { PinPicker } from "@/ui/components/PinPicker";
 import { SegmentedControl } from "@/ui/components/SegmentedControl";
 import { colors, minTouch, radius, space, type } from "@/ui/tokens";
 
@@ -22,6 +23,7 @@ const MODES: readonly { value: Mode; label: string }[] = [
   { value: "photo", label: "Photo" },
 ];
 
+type Placement = { lat: number; lng: number; label: string } | null;
 type Result = { extraction: VenueExtraction; sourceUrl: string; sourceName: string };
 
 export default function AddFromSource() {
@@ -31,13 +33,30 @@ export default function AddFromSource() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [placements, setPlacements] = useState<Placement[]>([]);
+  const [moving, setMoving] = useState<number | null>(null);
 
   const run = async (job: () => Promise<Result | null>) => {
     setLoading(true);
     setError(false);
     try {
       const r = await job();
-      if (r) setResult(r);
+      if (r) {
+        const found: Placement[] = [];
+        const venues: VenueExtraction["venues"] = [];
+        for (const v of r.extraction.venues) {
+          if (v.lat !== undefined && v.lng !== undefined) {
+            found.push({ lat: v.lat, lng: v.lng, label: v.address ?? "From the source" });
+            venues.push(v);
+          } else {
+            const hit = await geocodeVenue({ name: v.name, address: v.address });
+            found.push(hit ? { lat: hit.lat, lng: hit.lng, label: hit.label } : null);
+            venues.push(hit ? { ...v, lat: hit.lat, lng: hit.lng } : v);
+          }
+        }
+        setPlacements(found);
+        setResult({ ...r, extraction: { ...r.extraction, venues } });
+      }
     } catch {
       setError(true);
     } finally {
@@ -102,12 +121,7 @@ export default function AddFromSource() {
         out.push(v);
         continue;
       }
-      let pos = null;
-      if (v.address) {
-        const query = /[A-Z]{2}|Massachusetts/.test(v.address) ? v.address : `${v.address}, MA`;
-        pos = await geocodeAddress(query);
-      }
-      if (!pos) pos = await askPlacement(v.name);
+      const pos = await askPlacement(v.name);
       if (!pos) return null;
       out.push({ ...v, lat: pos.lat, lng: pos.lng });
     }
@@ -143,6 +157,8 @@ export default function AddFromSource() {
           sourceName={result.sourceName}
           onConfirm={confirm}
           onCancel={() => setResult(null)}
+          placements={placements}
+          onMovePin={setMoving}
         />
       ) : (
         <>
@@ -186,6 +202,29 @@ export default function AddFromSource() {
           )}
         </>
       )}
+      <PinPicker
+        visible={moving !== null}
+        venueName={moving !== null ? (result?.extraction.venues[moving]?.name ?? "") : ""}
+        initial={moving !== null ? (placements[moving] ?? undefined) : undefined}
+        onConfirm={(spot) => {
+          if (moving !== null) {
+            setPlacements((p) => p.map((x, i) => (i === moving ? { ...spot, label: "Placed by you" } : x)));
+            setResult((r) =>
+              r
+                ? {
+                    ...r,
+                    extraction: {
+                      ...r.extraction,
+                      venues: r.extraction.venues.map((v, i) => (i === moving ? { ...v, lat: spot.lat, lng: spot.lng } : v)),
+                    },
+                  }
+                : r,
+            );
+          }
+          setMoving(null);
+        }}
+        onCancel={() => setMoving(null)}
+      />
     </ScrollView>
   );
 }
