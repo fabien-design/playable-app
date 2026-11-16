@@ -14,7 +14,7 @@ import { computeStatus } from "@/domain/confidence";
 jest.mock("@/db/client", () => ({ db: {} }));
 
 const NOW = new Date("2026-11-16T14:00:00Z");
-const SRC = "https://example.org/parks/polcari";
+const SRC = "https://urbnparks.com/boston/test-court-north/";
 
 let db: SQLJsDatabase<typeof schema>;
 beforeEach(async () => {
@@ -25,8 +25,8 @@ beforeEach(async () => {
 });
 
 const venue = (over: Record<string, unknown> = {}) => ({
-  id: "polcari-playground",
-  name: "Polcari Playground",
+  id: "test-court-north",
+  name: "Test Court North",
   address: "1 Main St, Boston, MA",
   lat: 42.36,
   lng: -71.06,
@@ -59,12 +59,12 @@ const run = (f: jest.Mock) => syncCatalog(db as never, f as never, NOW);
 
 describe("syncCatalog", () => {
   it("inserts a new remote venue with its facts as city observations", async () => {
-    const f = fetchOf([venue()], [fact("polcari-playground", "lighting", "yes")]);
+    const f = fetchOf([venue()], [fact("test-court-north", "lighting", "yes")]);
     const r = await run(f);
-    const v = db.select().from(schema.venues).where(eq(schema.venues.id, "polcari-playground")).all();
+    const v = db.select().from(schema.venues).where(eq(schema.venues.id, "test-court-north")).all();
     expect(v.length).toBe(1);
     expect(v[0].sports.includes("basketball" as never)).toBe(true);
-    const o = obsOf("polcari-playground");
+    const o = obsOf("test-court-north");
     expect(o.length).toBe(1);
     expect(o[0].source).toBe("city");
     expect(o[0].sourceUrl).toBe(SRC);
@@ -73,8 +73,8 @@ describe("syncCatalog", () => {
   });
 
   it("does not verify a lighting yes coming from the catalog", async () => {
-    await run(fetchOf([venue()], [fact("polcari-playground", "lighting", "yes")]));
-    const o = obsOf("polcari-playground");
+    await run(fetchOf([venue()], [fact("test-court-north", "lighting", "yes")]));
+    const o = obsOf("test-court-north");
     expect(computeStatus(o as never, NOW).verified).toBe(false);
   });
 
@@ -125,7 +125,7 @@ describe("syncCatalog", () => {
 
   it("keeps a remote venue flagged not_seen_since locally", async () => {
     await run(fetchOf([venue({ not_seen_since: "2026-10-01T00:00:00Z" })], []));
-    const q = () => db.select().from(schema.venues).where(eq(schema.venues.id, "polcari-playground")).all();
+    const q = () => db.select().from(schema.venues).where(eq(schema.venues.id, "test-court-north")).all();
     expect(q().length).toBe(1);
     const again = await run(fetchOf([], []));
     expect(again !== null).toBe(true);
