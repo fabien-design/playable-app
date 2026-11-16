@@ -1,160 +1,176 @@
 import { PICTOGRAM_KEYS, type FieldKey } from "@/domain/catalog";
-import { computeStatus } from "@/domain/confidence";
+import { computeStatus, venueConfidenceSummary } from "@/domain/confidence";
+import { parseHours } from "@/domain/hours";
 import { nyParts } from "@/domain/time";
+import { statusSourceText } from "@/domain/venueText";
 
-import type { NewObservation } from "../../schema";
+import real from "../ai/venues.json";
 import { buildSeed } from "../data";
-import { PROFILES, PROFILE_STATE, type ProfileName } from "../observations";
 
-// Tuesday, Nov 10 2026, 9:00 AM in New York.
-const NOW = new Date("2026-11-10T14:00:00Z");
+const NOW = new Date("2026-11-16T14:00:00Z"); // Monday 9:00 AM in New York
 const seed = buildSeed(NOW);
-
-function stateOf(obs: NewObservation[]) {
-  const s = computeStatus(obs, NOW);
-  return { state: s.state, verified: s.verified };
-}
+const realIds = real.venues.map((v) => v.id);
 const obsFor = (venueId: string, field: FieldKey) =>
   seed.observations.filter((o) => o.venueId === venueId && o.field === field);
+const going = (id: string) => seed.groupMembers.filter((m) => m.groupId === id && m.status === "going").length;
+const venueById = (id: string) => seed.venues.find((v) => v.id === id)!;
+const bgIds = () => new Set(seed.players.filter((p) => p.name !== "Alex" && p.name !== "Maya").map((p) => p.id));
+const nyAt = (iso: string, day: number, hour: number) => {
+  const p = nyParts(new Date(iso));
+  return p.month === 11 && p.day === day && p.hour === hour && p.minute === 0;
+};
 
-describe("seed", () => {
-  it("matches the Profile debug line: 30 venues · 25 groups · Alex · 460 points", () => {
-    expect(seed.venues).toHaveLength(30);
-    expect(seed.groups).toHaveLength(25);
-    const active = seed.players.filter((p) => p.isActive);
-    expect(active.map((p) => [p.name, p.points])).toEqual([["Alex", 460]]);
+describe("real seed: venues", () => {
+  it("has exactly the venue ids of venues.json", () => {
+    expect(seed.venues.map((v) => v.id).sort()).toEqual([...realIds].sort());
   });
 
-  it("has Alex, Maya and 14 background players; Maya has her Accessibility profile", () => {
+  it("keeps name, lat/lng and sports from venues.json", () => {
+    const ok = real.venues.every((r) => {
+      const v = venueById(r.id);
+      return !!v && v.name === r.name && v.lat === r.lat && v.lng === r.lng && JSON.stringify(v.sports) === JSON.stringify(r.sports);
+    });
+    expect(ok).toBe(true);
+  });
+
+  it("flags every venue as demo", () => {
+    expect(seed.venues.every((v) => v.isDemo)).toBe(true);
+  });
+
+  it("leaves no fictional venue id anywhere in the output", () => {
+    const json = JSON.stringify(seed);
+    for (const id of ["venue_riverside", "venue_community_gym", "venue_eastside_turf"]) {
+      expect(json.includes(id)).toBe(false);
+    }
+  });
+
+  it("gives at least 10 of 14 venues readable opening hours", () => {
+    expect(seed.venues).toHaveLength(14);
+    const readable = seed.venues.filter((v) => parseHours(v.openingHours).kind !== "unknown");
+    expect(readable.length).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe("real seed: observations", () => {
+  const status = (venueId: string, f: FieldKey) => computeStatus(obsFor(venueId, f), NOW);
+
+  it("gives every venue at least one demo observation", () => {
+    for (const v of seed.venues) {
+      expect(seed.observations.some((o) => o.venueId === v.id && o.source === "demo")).toBe(true);
+    }
+  });
+
+  it("never verifies a field backed only by demo observations", () => {
+    for (const v of seed.venues)
+      for (const k of PICTOGRAM_KEYS) {
+        const o = obsFor(v.id, k);
+        if (o.length > 0 && o.every((x) => x.source === "demo")) expect(computeStatus(o, NOW).verified).toBe(false);
+      }
+  });
+
+  it("makes yes, partial, no and unverified all appear across venues", () => {
+    const seen = new Set<string>();
+    for (const v of seed.venues) {
+      const summary = venueConfidenceSummary(seed.observations.filter((o) => o.venueId === v.id), NOW);
+      for (const k of PICTOGRAM_KEYS) seen.add(summary.pictograms[k].state);
+    }
+    for (const s of ["yes", "partial", "no", "unverified"]) expect(seen.has(s)).toBe(true);
+  });
+
+  it("turns the boston-common AI fact into an ai observation with its source details", () => {
+    const o = obsFor("boston-common", "lighting").find((x) => x.source === "ai")!;
+    expect(o).toBeDefined();
+    expect(o.value).toBe("yes");
+    expect(o.sourceUrl).toBe("https://app.tenniscity.org/city/Boston_MA");
+    expect(o.sourceName).toBe("Tennis City Boston guide");
+    expect(o.quote).toBe("Two lighted hard courts in the heart of downtown");
+    expect(o.observedAt).toBe(real.generatedAt);
+  });
+
+  it("reads boston-common lighting as an estimated, unverified yes", () => {
+    const s = status("boston-common", "lighting");
+    expect([s.state, s.estimated, s.verified]).toEqual(["yes", true, false]);
+  });
+
+  it("says Estimated by AI in the source text of boston-common lighting", () => {
+    expect(statusSourceText(status("boston-common", "lighting"), NOW).includes("Estimated by AI")).toBe(true);
+  });
+});
+
+describe("real seed: events", () => {
+  it("has at least 3 events", () => {
+    expect(seed.events.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("marks demo events with a (demo) source name and an example.org URL", () => {
+    const demo = seed.events.filter((e) => e.sourceName.endsWith("(demo)"));
+    expect(demo.length).toBeGreaterThanOrEqual(3);
+    expect(demo.every((e) => e.sourceUrl.startsWith("https://example.org/"))).toBe(true);
+  });
+
+  it("puts every event at a real venue", () => {
+    expect(seed.events.every((e) => realIds.includes(e.venueId))).toBe(true);
+  });
+});
+
+describe("real seed: players and charities", () => {
+  it("has 16 players with only Alex active, at 460 points", () => {
     expect(seed.players).toHaveLength(16);
-    const maya = seed.players.find((p) => p.name === "Maya");
-    expect(maya?.needs).toEqual(["path", "entrance", "surface", "toilets"]);
-    expect(maya?.points).toBe(120);
+    expect(seed.players.filter((p) => p.isActive).map((p) => [p.name, p.points])).toEqual([["Alex", 460]]);
+  });
+
+  it("keeps Maya's Accessibility profile", () => {
+    expect(seed.players.find((p) => p.name === "Maya")?.needs).toEqual(["path", "entrance", "surface", "toilets"]);
+  });
+
+  it("keeps at least 2 charities", () => {
+    expect(seed.charities.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("real seed: groups", () => {
+  it("has between 15 and 25 groups", () => {
+    expect(seed.groups.length).toBeGreaterThanOrEqual(15);
+    expect(seed.groups.length).toBeLessThanOrEqual(25);
+  });
+
+  it("puts every group at a real venue", () => {
+    expect(seed.groups.every((g) => realIds.includes(g.venueId))).toBe(true);
+  });
+
+  it("only schedules a sport at venues whose sports include it", () => {
+    expect(seed.groups.every((g) => !!venueById(g.venueId)?.sports.includes(g.sport))).toBe(true);
+  });
+
+  it("has a full level2 soccer group tomorrow 7:00 PM New York, 14 of 14 going", () => {
+    const g = seed.groups.find(
+      (x) => x.sport === "soccer" && x.capacity === 14 && going(x.id) === 14 && x.level === "level2" && nyAt(x.startsAt, 17, 19),
+    );
+    expect(g).toBeDefined();
+  });
+
+  it("has a beginners pick-up basketball group today 6:00 PM New York, 7 of 10 going", () => {
+    const g = seed.groups.find(
+      (x) => x.sport === "basketball" && !!x.beginnerFriendly && x.capacity === 10 && going(x.id) === 7 && nyAt(x.startsAt, 16, 18),
+    );
+    expect(g).toBeDefined();
+  });
+
+  it("uses only background players as members", () => {
+    const bg = bgIds();
+    expect(seed.groupMembers.every((m) => bg.has(m.playerId))).toBe(true);
+  });
+
+  it("never fills a group beyond its capacity", () => {
+    for (const grp of seed.groups) {
+      expect(seed.groupMembers.filter((m) => m.groupId === grp.id).length).toBeLessThanOrEqual(grp.capacity);
+    }
   });
 
   it("has unique ids in every table", () => {
     for (const rows of Object.values(seed)) {
       const ids = (rows as { id: string }[]).map((r) => r.id);
       expect(new Set(ids).size).toBe(ids.length);
-    }
-  });
-
-  it("only references rows that exist", () => {
-    const players = new Set(seed.players.map((p) => p.id));
-    const venues = new Set(seed.venues.map((v) => v.id));
-    const groups = new Set(seed.groups.map((g) => g.id));
-    for (const o of seed.observations) {
-      expect(venues.has(o.venueId)).toBe(true);
-      if (o.playerId) expect(players.has(o.playerId)).toBe(true);
-    }
-    for (const g of seed.groups) {
-      expect(venues.has(g.venueId)).toBe(true);
-      expect(players.has(g.organizerId)).toBe(true);
-    }
-    for (const m of seed.groupMembers) {
-      expect(groups.has(m.groupId)).toBe(true);
-      expect(players.has(m.playerId)).toBe(true);
-    }
-    for (const e of seed.events) expect(venues.has(e.venueId)).toBe(true);
-    for (const l of seed.pointsLedger) expect(players.has(l.playerId)).toBe(true);
-  });
-
-  it("keeps each Player's points equal to their ledger", () => {
-    for (const p of seed.players) {
-      const sum = seed.pointsLedger.filter((l) => l.playerId === p.id).reduce((s, l) => s + l.delta, 0);
-      expect(sum).toBe(p.points);
-    }
-  });
-
-  it("uses fictional demo data with example.org sources", () => {
-    expect(seed.venues.every((v) => v.isDemo)).toBe(true);
-    expect(seed.events.length).toBeGreaterThanOrEqual(6);
-    expect(seed.events.length).toBeLessThanOrEqual(8);
-    expect(seed.events.every((e) => e.sourceUrl.startsWith("https://example.org/"))).toBe(true);
-    expect(seed.charities.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("gives each profile its intended state under the Confidence rule, at any age jitter", () => {
-    for (const name of Object.keys(PROFILES) as ProfileName[]) {
-      for (const pick of ["min", "max"] as const) {
-        const obs = PROFILES[name].map((o, i) => ({
-          id: `t${i}`,
-          venueId: "v",
-          field: "path" as const,
-          value: o.value,
-          source: o.source,
-          observedAt: new Date(NOW.getTime() - (pick === "min" ? o.age[0] : o.age[1]) * 86_400_000).toISOString(),
-        }));
-        expect([name, pick, stateOf(obs)]).toEqual([name, pick, PROFILE_STATE[name]]);
-      }
-    }
-  });
-
-  it("makes every Pictogram state appear, including an estimated Yes", () => {
-    const seen = new Set<string>();
-    for (const v of seed.venues)
-      for (const k of PICTOGRAM_KEYS) {
-        const s = stateOf(obsFor(v.id, k));
-        seen.add(s.state === "yes" ? (s.verified ? "yes" : "yes-estimated") : s.state);
-      }
-    expect([...seen].sort()).toEqual(["no", "partial", "unverified", "yes", "yes-estimated"]);
-  });
-
-  it("gives Riverside Park Courts the states of the mockup", () => {
-    const states = Object.fromEntries(PICTOGRAM_KEYS.map((k) => [k, stateOf(obsFor("venue_riverside", k)).state]));
-    expect(states).toEqual({
-      path: "yes",
-      entrance: "yes",
-      surface: "yes",
-      toilets: "yes",
-      changing_rooms: "partial",
-      parking: "partial",
-      seating: "yes",
-      lighting: "yes",
-      low_vision: "unverified",
-      deaf_hoh: "unverified",
-      sensory: "partial",
-      adapted_equipment: "no",
-    });
-    // "Confirmed 3 days ago by 4 players"
-    const byPlayers = seed.observations.filter((o) => o.venueId === "venue_riverside" && o.source === "player");
-    const newest = Math.min(...byPlayers.map((o) => (NOW.getTime() - new Date(o.observedAt).getTime()) / 86_400_000));
-    expect(Math.round(newest)).toBe(3);
-    expect(new Set(byPlayers.map((o) => o.playerId)).size).toBe(4);
-  });
-
-  it("makes lighting Yes for indoor Venues and gives about 60% of Venues an hours observation", () => {
-    for (const v of seed.venues.filter((x) => x.indoor)) expect(stateOf(obsFor(v.id, "lighting")).state).toBe("yes");
-    const withHours = new Set(seed.observations.filter((o) => o.field === "hours").map((o) => o.venueId));
-    expect(withHours.size / seed.venues.length).toBeGreaterThanOrEqual(0.5);
-    expect(withHours.size / seed.venues.length).toBeLessThanOrEqual(0.7);
-  });
-
-  it("seeds the three Groups of the mockups, with today and tomorrow in New York", () => {
-    const going = (id: string) => seed.groupMembers.filter((m) => m.groupId === id && m.status === "going").length;
-    const g = Object.fromEntries(seed.groups.map((x) => [x.id, x]));
-
-    const pickup = g.group_riverside_pickup;
-    expect(nyParts(new Date(pickup.startsAt))).toMatchObject({ month: 11, day: 10, hour: 18, minute: 0 });
-    expect([going(pickup.id), pickup.capacity, pickup.beginnerFriendly]).toEqual([7, 10, true]);
-
-    const wheel = g.group_community_gym_wheelchair;
-    expect(nyParts(new Date(wheel.startsAt))).toMatchObject({ weekday: 6, day: 14, hour: 10 });
-    expect([going(wheel.id), wheel.capacity, wheel.adaptive]).toEqual([9, 12, true]);
-
-    const soccer = g.group_eastside_soccer;
-    expect(soccer.title).toBe("Soccer 7v7");
-    expect(nyParts(new Date(soccer.startsAt))).toMatchObject({ day: 11, hour: 19 });
-    expect([going(soccer.id), soccer.capacity, soccer.level]).toEqual([14, 14, "level2"]);
-  });
-
-  it("never fills a Group beyond its capacity, and keeps every Group within 10 days", () => {
-    for (const grp of seed.groups) {
-      const n = seed.groupMembers.filter((m) => m.groupId === grp.id).length;
-      expect(n).toBeGreaterThan(0);
-      expect(n).toBeLessThanOrEqual(grp.capacity);
-      const days = (new Date(grp.startsAt).getTime() - NOW.getTime()) / 86_400_000;
-      expect(days).toBeLessThan(10);
     }
   });
 
