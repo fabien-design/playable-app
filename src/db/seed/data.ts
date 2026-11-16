@@ -10,6 +10,7 @@ import type {
   PointsReason,
 } from "../schema";
 import { CHARITIES } from "./charities";
+import { DEMO_VENUES } from "./demoVenues";
 import { buildEvents } from "./events";
 import { buildGroups } from "./groups";
 import { buildObservations } from "./observations";
@@ -39,7 +40,7 @@ function cityOf(address: string) {
   return parts.length >= 2 ? parts[parts.length - 2] : parts[0];
 }
 
-export const VENUES: NewVenue[] = realFile.venues.map((r, i) => {
+const REAL_VENUES: NewVenue[] = realFile.venues.map((r, i) => {
   const x = r as typeof r & { accessType?: AccessType; indoor?: boolean; surfaceLabel?: string; openingHours?: string };
   const sports = r.sports as SportKey[];
   const first = sports[0];
@@ -63,6 +64,8 @@ export const VENUES: NewVenue[] = realFile.venues.map((r, i) => {
     isDemo: true,
   };
 });
+
+export const VENUES: NewVenue[] = [...REAL_VENUES, ...DEMO_VENUES];
 
 export type LedgerRow = { id: string; playerId: string; delta: number; reason: PointsReason; createdAt: string };
 
@@ -93,7 +96,7 @@ function ledgerFor(player: NewPlayer, now: Date): LedgerRow[] {
 
 export function buildSeed(now: Date = new Date()): SeedData {
   const players = [...PERSONAS, ...BACKGROUND_PLAYERS];
-  const { groups, members } = buildGroups(VENUES, now);
+  const { groups, members } = buildGroups(REAL_VENUES, now);
   return {
     players,
     venues: VENUES,
