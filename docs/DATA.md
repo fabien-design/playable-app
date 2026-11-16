@@ -127,3 +127,7 @@ The public Venue catalog lives in Supabase; the app keeps a SQLite copy for offl
 - `catalog_pages`: one row per source page with its last read date.
 - **Refresh rule**: a page is re-read only if older than 2 days.
 - Parser facts are shown with the public page as their source. "Restrooms: Yes" is not an accessibility fact.
+
+### Fact `method` (ADR-0010)
+
+Each catalog fact has a `method`: `ai` (read by Gemini, the core reader) or `parser` (read by a fixed-format parser such as urbnparks Basic Info, used as a cross-check). Agreement between `ai` and `parser` gives two sources (higher Confidence); disagreement marks the fact Conflicting.
