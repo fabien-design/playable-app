@@ -16,6 +16,7 @@ import {
   type CatalogStore,
   type NewFact,
 } from "./catalog/store";
+import { crossCheck } from "./urbn/crossCheck";
 import { openingHoursFrom, parseParkList, parseParkPage, toFacts } from "./urbn/parse";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -52,6 +53,120 @@ export function aiLimit(argv: string[], env: NodeJS.ProcessEnv): number {
   const raw = i >= 0 ? argv[i + 1] : env.INGEST_AI_LIMIT;
   const n = Number(raw ?? 1);
   return Number.isInteger(n) && n >= 0 ? n : 1;
+}
+
+export function aiLimitFrom(argv: string[], env: NodeJS.ProcessEnv): number {
+  const i = argv.indexOf("--ai-limit");
+  const raw = i >= 0 ? argv[i + 1] : env.INGEST_AI_LIMIT;
+  const n = Number(raw ?? 30);
+  return raw !== undefined && Number.isInteger(n) && n >= 0 ? n : 30;
+}
+
+export function pageArgs(argv: string[]): string[] {
+  const out: string[] = [];
+  argv.forEach((a, i) => {
+    if (a === "--page" && argv[i + 1] !== undefined) out.push(argv[i + 1]);
+  });
+  return out;
+}
+
+export type AiGate = { wait: () => Promise<void> };
+
+export function makeAiGate(o: {
+  minGapMs?: number;
+  limit: number;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+}): AiGate & { used: () => number } {
+  const minGap = o.minGapMs ?? 4500;
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const now = o.now ?? Date.now;
+  let count = 0;
+  let last: number | null = null;
+  return {
+    used: () => count,
+    async wait() {
+      if (count >= o.limit) throw new Error("ai-limit reached");
+      if (last !== null) {
+        const gap = last + minGap - now();
+        if (gap > 0) await sleep(gap);
+      }
+      last = now();
+      count++;
+    },
+  };
+}
+
+const hostOf = (u: string): string => {
+  try {
+    return new URL(u).hostname;
+  } catch {
+    return u;
+  }
+};
+
+export type ListSummary = { venues: number; created: string[]; enriched: string[]; notFound: string[] };
+export type ListDeps = {
+  store: CatalogStore;
+  fetchPage: (url: string) => Promise<string>;
+  extract: (text: string, ctx: { sourceUrl: string; sourceName: string }) => Promise<VenueExtraction>;
+  geocode: (q: string) => Promise<{ lat: number; lng: number; label?: string } | null>;
+  now: Date;
+  aiGate: AiGate;
+};
+
+export async function runListPage(url: string, deps: ListDeps): Promise<ListSummary> {
+  const { store, now } = deps;
+  const host = hostOf(url);
+  const sum: ListSummary = { venues: 0, created: [], enriched: [], notFound: [] };
+  const html = await deps.fetchPage(url);
+  const text = htmlToText(html);
+  await deps.aiGate.wait();
+  const ex = await deps.extract(text, { sourceUrl: url, sourceName: host });
+  for (const v of ex.venues) {
+    sum.venues++;
+    const venues = await store.allVenues();
+    const match = findMatch({ name: v.name }, venues);
+    let venueId: string;
+    if (match) {
+      venueId = match.id;
+      const sports = [...new Set([...(match.sports ?? []), ...(v.sports ?? [])])];
+      await store.upsertVenue({ ...match, sports });
+      sum.enriched.push(venueId);
+    } else {
+      let hit: { lat: number; lng: number; label?: string } | null = null;
+      if (v.address) hit = await deps.geocode(v.address);
+      if (!hit) hit = await deps.geocode(parkQuery(v.name));
+      if (!hit) {
+        sum.notFound.push(v.name);
+        continue;
+      }
+      venueId = slugId(v.name);
+      const address = hit.label && hit.label.trim() ? hit.label : v.address || "Boston, MA";
+      await store.upsertVenue({
+        id: venueId,
+        name: v.name,
+        address,
+        lat: hit.lat,
+        lng: hit.lng,
+        sports: v.sports ?? [],
+        firstSeenAt: now.toISOString(),
+      });
+      sum.created.push(venueId);
+    }
+    const facts: NewFact[] = v.facts.map((f) => ({
+      field: f.field,
+      value: f.value as NewFact["value"],
+      quote: f.quote,
+      sourceUrl: url,
+      sourceName: host,
+      method: "ai",
+      observedAt: now.toISOString(),
+    }));
+    await store.addFacts(venueId, url, facts);
+  }
+  await store.recordPage(url, "list", now, 200);
+  return sum;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -135,6 +250,9 @@ export type CrawlSummary = {
   enriched: string[];
   notFound: string[];
   other: number;
+  aiPages?: number;
+  agree?: number;
+  disagree?: number;
 };
 
 export type CrawlDeps = {
@@ -145,7 +263,14 @@ export type CrawlDeps = {
   geocode: (q: string) => Promise<{ lat: number; lng: number; label?: string } | null>;
   maxAgeDays?: number;
   limit?: number;
+  extract?: ListDeps["extract"];
+  aiGate?: AiGate;
 };
+
+// List pages read by AI (sources.json only accepts per-venue entries on allowed hosts).
+const LIST_PAGES = [
+  { url: "https://outdoors.cometoboston.com/free-tennis-courst-in-boston", name: "Come To Boston: free tennis courts", list: true },
+];
 
 const URBN_LIST = "https://urbnparks.com/boston/basketball-parks-boston/";
 
@@ -172,6 +297,10 @@ export async function runUrbnCrawl(deps: CrawlDeps): Promise<CrawlSummary> {
     if (f) seen.push(f.venueId);
   }
   let first = true;
+  let aiOn = Boolean(deps.extract && deps.aiGate);
+  sum.aiPages = 0;
+  sum.agree = 0;
+  sum.disagree = 0;
   for (const url of todo) {
     if (!first) await deps.sleep(1000);
     first = false;
@@ -223,7 +352,33 @@ export async function runUrbnCrawl(deps: CrawlDeps): Promise<CrawlSummary> {
       sum.created.push(venueId);
     }
     seen.push(venueId);
-    const facts: NewFact[] = toFacts(page, url).map((f) => ({ ...f, observedAt: now.toISOString() }));
+    let facts: NewFact[] = toFacts(page, url).map((f) => ({ ...f, observedAt: now.toISOString() }));
+    if (aiOn && deps.extract && deps.aiGate) {
+      try {
+        await deps.aiGate.wait();
+        const ex = await deps.extract(htmlToText(html), { sourceUrl: url, sourceName: hostOf(url) });
+        sum.aiPages = (sum.aiPages ?? 0) + 1;
+        const aiFacts: NewFact[] = ex.venues.flatMap((v) =>
+          v.facts.map((f) => ({
+            field: f.field,
+            value: f.value as NewFact["value"],
+            quote: f.quote,
+            sourceUrl: url,
+            sourceName: hostOf(url),
+            method: "ai" as const,
+            observedAt: now.toISOString(),
+          })),
+        );
+        const cc = crossCheck(aiFacts as never[], facts as never[]);
+        facts = cc.facts as unknown as NewFact[];
+        sum.agree = (sum.agree ?? 0) + cc.summary.agree;
+        sum.disagree = (sum.disagree ?? 0) + cc.summary.disagree;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        if (/ai-limit reached/.test(msg)) aiOn = false;
+        else console.warn(`AI read failed for ${url}: ${msg}`);
+      }
+    }
     await store.addFacts(venueId, url, facts);
     await store.recordPage(url, "park", now, 200);
   }
@@ -289,12 +444,13 @@ async function main(): Promise<void> {
     FIXTURES ? "offline: fixtures" : mode === "supabase" ? "mode: supabase" : "offline: Supabase not configured",
   );
   const sources: Source[] = JSON.parse(fs.readFileSync(path.join(__dirname, "sources.json"), "utf8"));
-  let aiLeft = aiLimit(process.argv.slice(2), process.env);
+  let limit = aiLimitFrom(argv, process.env);
   const key = FIXTURES ? "fixture" : process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-  if (aiLeft > 0 && !key) {
+  if (limit > 0 && !key) {
     console.warn("No EXPO_PUBLIC_GEMINI_API_KEY: AI extraction skipped.");
-    aiLeft = 0;
+    limit = 0;
   }
+  const gate = makeAiGate({ limit, minGapMs: FIXTURES ? 0 : 4500 });
   const outs = new Map<string, Out>();
   for (const s of sources) {
     const { pages, ...rest } = s;
@@ -332,7 +488,11 @@ async function main(): Promise<void> {
   for (const s of sources) s.pages.forEach((p, i) => { if (p.ai) targets.push({ s, i }); });
   if (firstHtml >= 0 && !targets.some((t) => t.s === firstVenue && t.i === firstHtml)) targets.push({ s: firstVenue, i: firstHtml });
   for (const { s, i } of targets) {
-    if (aiLeft <= 0) break;
+    try {
+      await gate.wait();
+    } catch {
+      break;
+    }
     const page = s.pages[i];
     if (blocked.has(page.url)) continue;
     const out = outs.get(s.id) as Out;
@@ -341,10 +501,8 @@ async function main(): Promise<void> {
       raw = await fetchPage(s, i);
     } catch (e) {
       console.warn(`AI extraction failed for ${page.url}: ${e instanceof Error ? e.message : String(e)}`);
-      aiLeft--;
       continue;
     }
-    aiLeft--;
     try {
       const deps = FIXTURES ? { fetch: fixtureFetch(s.id, i), apiKey: "fixture" } : { apiKey: key };
       const ex = await extractFromText(htmlToText(raw), { sourceUrl: page.url, sourceName: page.name, venueHint: s.name }, deps);
@@ -388,7 +546,39 @@ async function main(): Promise<void> {
     console.log(`Wrote ${legacy.venues.length} venues to ${target}`);
     return;
   }
+  const extract: ListDeps["extract"] | undefined = key && !FIXTURES
+    ? (text, ctx) => extractFromText(text, ctx, { apiKey: key })
+    : undefined;
+  const crawlFetch = async (url: string) => (FIXTURES ? urbnFixture(url) : realFetch(url));
+  const crawlGeocode: ListDeps["geocode"] = async (q) => {
+    if (FIXTURES) return { lat: 42.3601, lng: -71.0589 };
+    const hit = await geocodeAddress(q);
+    return hit ? { lat: hit.lat, lng: hit.lng, label: hit.label } : null;
+  };
+  if (extract && !FIXTURES) {
+    const listUrls = [...new Set([...pageArgs(argv), ...LIST_PAGES.map((l) => l.url)])];
+    for (const url of listUrls) {
+      try {
+        const r = await runListPage(url, {
+          store,
+          now: new Date(),
+          fetchPage: crawlFetch,
+          extract,
+          geocode: crawlGeocode,
+          aiGate: gate,
+        });
+        console.log(
+          `list ${url}: ${r.venues} venues, new ${r.created.length}, enriched ${r.enriched.length}, not found ${r.notFound.length}`,
+        );
+      } catch (e) {
+        console.warn(`list failed ${url}: ${e instanceof Error ? e.message : String(e)}`);
+        if (/ai-limit reached/.test(e instanceof Error ? e.message : "")) break;
+      }
+    }
+  }
   const summary = await runUrbnCrawl({
+    extract,
+    aiGate: extract ? gate : undefined,
     store,
     now: new Date(),
     sleep: async (ms) => {
@@ -404,6 +594,8 @@ async function main(): Promise<void> {
     limit: flagNumber(argv, "--limit"),
   });
   console.log(`read: ${summary.read}`);
+  console.log(`AI pages used: ${gate.used()}`);
+  console.log(`AI vs parser: agree ${summary.agree ?? 0}, disagree ${summary.disagree ?? 0}`);
   console.log(`skipped (fresh): ${summary.skippedFresh}`);
   console.log(`new: ${summary.created.length}`);
   console.log(`enriched: ${summary.enriched.length}`);
