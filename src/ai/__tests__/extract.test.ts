@@ -117,3 +117,13 @@ describe("extractFromImage", () => {
     expect(r.venues[0].facts.length).toBe(0);
   });
 });
+
+describe("extractFromText public addresses", () => {
+  it("keeps a public address but removes emails", async () => {
+    const fetch = jest.fn().mockResolvedValue(reply(venue("open daily")));
+    await extractFromText(`${SRC} Cutillo Park is at 16 Stillman St, Boston. Contact john.doe@mail.com`, META, { fetch, apiKey: "K" });
+    const body = fetch.mock.calls[0][1].body as string;
+    expect(body.includes("16 Stillman St")).toBe(true);
+    expect(body.includes("john.doe@mail.com")).toBe(false);
+  });
+});

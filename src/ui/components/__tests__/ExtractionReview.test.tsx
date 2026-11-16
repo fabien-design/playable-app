@@ -148,10 +148,26 @@ describe("ExtractionReview", () => {
     expect(screen.queryByLabelText("Add to map")).toBeNull();
   });
 
-  it("treats a Venue without facts as unreadable", async () => {
-    const noFacts = { venues: [{ ...extraction.venues[0], facts: [] }] } as VenueExtraction;
+  it("shows the venue summary and a no-facts message for a Venue without facts", async () => {
+    const noFacts = {
+      venues: [{ name: "Cutillo Park", sports: ["basketball"], indoor: false, accessType: "public", facts: [], events: [] }],
+    } as unknown as VenueExtraction;
     await render(setup(noFacts).element);
-    expect(screen.getByText("AI could not read this source")).toBeTruthy();
-    expect(screen.queryByLabelText("Add to map")).toBeNull();
+    expect(screen.getByText(/Cutillo Park/)).toBeTruthy();
+    expect(screen.getByText(/Basketball/)).toBeTruthy();
+    expect(screen.getByText(/Outdoor/)).toBeTruthy();
+    expect(screen.getByText(/Public/)).toBeTruthy();
+    expect(screen.getByText(/AI read this page but found no accessibility facts on it/)).toBeTruthy();
+    expect(screen.queryByText("AI could not read this source")).toBeNull();
+  });
+
+  it("still offers an enabled Add to map for a Venue without facts", async () => {
+    const noFacts = { venues: [{ ...extraction.venues[0], facts: [] }] } as VenueExtraction;
+    const { element, onConfirm } = setup(noFacts);
+    await render(element);
+    await fireEvent.press(screen.getByLabelText("Add to map"));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    const v = onConfirm.mock.calls[0][0].venues[0];
+    expect(v.name === "Riverside Court" && v.facts.length === 0).toBe(true);
   });
 });

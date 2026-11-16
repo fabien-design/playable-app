@@ -40,3 +40,14 @@ describe("prepareForAi", () => {
     expect(prepareForAi("tennis").truncated).toBe(false);
   });
 });
+
+describe("redactPersonalData keepAddresses", () => {
+  it("keeps a public street address but still removes personal data", () => {
+    expect(redactPersonalData("Cutillo Park, 16 Stillman St, Boston, MA", { keepAddresses: true }).text.includes("16 Stillman St")).toBe(true);
+    const t = redactPersonalData("mail a@b.com call 617-555-0142 my name is Maya", { keepAddresses: true }).text;
+    expect(t.includes("[email]") && t.includes("[phone]") && t.includes("my name is [name]")).toBe(true);
+  });
+  it("still redacts addresses by default", () => {
+    expect(redactPersonalData("Cutillo Park, 16 Stillman St, Boston").text.includes("[address]")).toBe(true);
+  });
+});

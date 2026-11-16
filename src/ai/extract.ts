@@ -160,7 +160,7 @@ export async function extractFromText(
   }
   const truncated = text.length > MAX_TEXT;
   const capped = truncated ? text.slice(0, MAX_TEXT) : text;
-  const { text: safe, redacted } = redactPersonalData(capped);
+  const { text: safe, redacted } = redactPersonalData(capped, { keepAddresses: true });
   const message = [
     `Source name: ${meta.sourceName}`,
     `Source URL: ${meta.sourceUrl}`,
