@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import type { VenueExtraction } from "@/ai/extraction";
 import { getPictogram, getSport } from "@/domain/catalog";
@@ -25,7 +25,14 @@ function fieldLabel(field: string): string {
 
 export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel, placements, onMovePin }: Props) {
   const readable = extraction.venues;
-  const noFacts = readable.length > 0 && readable.every((v) => v.facts.length === 0);
+  const [excluded, setExcluded] = useState<Set<number>>(new Set());
+  const toggleVenue = (i: number) =>
+    setExcluded((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
   const [off, setOff] = useState<Set<string>>(new Set());
   const toggle = (k: string) =>
     setOff((prev) => {
@@ -53,20 +60,19 @@ export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel, 
       .filter(Boolean)
       .join(" · ");
 
-  const onCount = readable.reduce((n, v, vi) => n + v.facts.filter((_, fi) => !off.has(`${vi}:${fi}`)).length, 0);
+  const included = readable.filter((_, i) => !excluded.has(i)).length;
 
   const confirm = () => {
-    if (noFacts) {
-      onConfirm({ venues: readable.map((v) => ({ ...v, facts: [] })) });
-      return;
-    }
-    if (onCount === 0) return;
+    if (included === 0) return;
     onConfirm({
       venues: readable
-        .map((v, vi) => ({ ...v, facts: v.facts.filter((_, fi) => !off.has(`${vi}:${fi}`)) }))
-        .filter((v) => v.facts.length > 0),
+        .map((v, vi) => ({ v, vi }))
+        .filter(({ vi }) => !excluded.has(vi))
+        .map(({ v, vi }) => ({ ...v, facts: v.facts.filter((_, fi) => !off.has(`${vi}:${fi}`)) })),
     });
   };
+
+  const confirmLabel = `Add ${included} ${included === 1 ? "Venue" : "Venues"} to map`;
 
   return (
     <View style={styles.wrap}>
@@ -74,7 +80,18 @@ export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel, 
       <Text style={styles.note}>AI facts are estimates until Players confirm them.</Text>
       {readable.map((v, vi) => (
         <View key={vi} style={styles.venue}>
-          <Text style={styles.name}>{v.name}</Text>
+          <View style={styles.includeRow}>
+            <Text style={[styles.name, styles.includeName]}>{v.name}</Text>
+            <Pressable
+              onPress={() => toggleVenue(vi)}
+              accessibilityRole="switch"
+              accessibilityLabel={`Include ${v.name}`}
+              accessibilityState={{ checked: !excluded.has(vi) }}
+              style={styles.includeSwitch}
+            >
+              <Switch value={!excluded.has(vi)} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" />
+            </Pressable>
+          </View>
           {placements ? (
             <>
               <Text style={styles.note}>{placements[vi] ? `Placed at: ${placements[vi]!.label}` : "Not placed yet"}</Text>
@@ -89,8 +106,8 @@ export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel, 
               </Pressable>
             </>
           ) : null}
-          {noFacts && summary(v) ? <Text style={styles.note}>{summary(v)}</Text> : null}
-          {noFacts ? <Text style={styles.note}>AI read this page but found no accessibility facts on it</Text> : null}
+          {v.facts.length === 0 && summary(v) ? <Text style={styles.note}>{summary(v)}</Text> : null}
+          {v.facts.length === 0 ? <Text style={styles.note}>AI read this page but found no accessibility facts on it</Text> : null}
           {v.facts.map((f, fi) => {
             const k = `${vi}:${fi}`;
             const on = !off.has(k);
@@ -119,7 +136,7 @@ export function ExtractionReview({ extraction, sourceName, onConfirm, onCancel, 
           })}
         </View>
       ))}
-      <Button label="Add to map" accessibilityLabel="Add to map" onPress={confirm} disabled={!noFacts && onCount === 0} />
+      <Button label={confirmLabel} accessibilityLabel={confirmLabel} onPress={confirm} disabled={included === 0} />
       <Button label="Cancel" variant="secondary" onPress={onCancel} />
     </View>
   );
@@ -131,6 +148,9 @@ const styles = StyleSheet.create({
   source: { ...type.small, color: colors.inkMuted },
   note: { ...type.small, color: colors.inkMuted },
   venue: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md, gap: space.sm, borderWidth: 1, borderColor: colors.line },
+  includeRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: minTouch },
+  includeName: { flex: 1 },
+  includeSwitch: { minHeight: minTouch, minWidth: minTouch, alignItems: "center", justifyContent: "center" },
   name: { ...type.h2, color: colors.ink },
   fact: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, minHeight: minTouch, paddingVertical: space.xs },
   move: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: minTouch, alignSelf: "flex-start" },
