@@ -142,7 +142,7 @@ export type CrawlDeps = {
   now: Date;
   sleep: (ms: number) => Promise<void>;
   fetchPage: (url: string) => Promise<string>;
-  geocode: (q: string) => Promise<{ lat: number; lng: number } | null>;
+  geocode: (q: string) => Promise<{ lat: number; lng: number; label?: string } | null>;
   maxAgeDays?: number;
   limit?: number;
 };
@@ -207,9 +207,13 @@ export async function runUrbnCrawl(deps: CrawlDeps): Promise<CrawlSummary> {
         continue;
       }
       venueId = slugId(page.name);
+      const hood = (page.neighborhood ?? "").replace(/boston/gi, "").replace(/^[\s,.-]+|[\s,.-]+$/g, "").trim();
+      const label = (hit as { label?: string }).label;
+      const address = label && label.trim() ? label : hood ? `${hood}, Boston, MA` : "Boston, MA";
       await store.upsertVenue({
         id: venueId,
         name: page.name,
+        address,
         lat: hit.lat,
         lng: hit.lng,
         sports: page.sports,
@@ -394,7 +398,7 @@ async function main(): Promise<void> {
     geocode: async (q) => {
       if (FIXTURES) return { lat: 42.3601, lng: -71.0589 };
       const hit = await geocodeAddress(q);
-      return hit ? { lat: hit.lat, lng: hit.lng } : null;
+      return hit ? { lat: hit.lat, lng: hit.lng, label: hit.label } : null;
     },
     maxAgeDays: flagNumber(argv, "--max-age-days", 2),
     limit: flagNumber(argv, "--limit"),
