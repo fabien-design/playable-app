@@ -38,11 +38,13 @@ const summaries = () => {
 };
 
 describe("end to end: seed -> confidence -> search -> accessibility -> ingest", () => {
-  it("1. seeds at least 10 real venues matching venues.json", () => {
-    const ids = db.select().from(schema.venues).all().map((v) => v.id).sort();
-    const jsonIds = (venuesJson as { venues: { id: string }[] }).venues.map((v) => v.id).sort();
-    expect(ids.length >= 10).toBe(true);
-    expect(ids).toEqual(jsonIds);
+  it("1. seeds every venues.json id plus the 30 fictional (demo) venues", () => {
+    const rows = db.select().from(schema.venues).all();
+    const ids = new Set(rows.map((v) => v.id));
+    const jsonIds = (venuesJson as { venues: { id: string }[] }).venues.map((v) => v.id);
+    expect(jsonIds.every((id) => ids.has(id))).toBe(true);
+    expect(rows.length).toBe(jsonIds.length + 30);
+    expect(rows.filter((v) => v.name.endsWith(" (demo)")).length).toBe(30);
   });
 
   it("2. boston-common lighting is estimated by AI with its source kept", () => {
@@ -72,8 +74,16 @@ describe("end to end: seed -> confidence -> search -> accessibility -> ingest", 
     expect(results[0].reasons.length >= 1).toBe(true);
   });
 
-  it("4. no venue is accessible on AI or demo data alone", () => {
-    expect(summaries().every(({ summary }) => meetsNeeds(summary.pictograms, ["path", "entrance", "surface"]) === false)).toBe(true);
+  it("4. no real venue is accessible on AI or demo data alone", () => {
+    const jsonIds = new Set((venuesJson as { venues: { id: string }[] }).venues.map((v) => v.id));
+    expect(summaries().filter(({ v }) => jsonIds.has(v.id)).every(({ summary }) => meetsNeeds(summary.pictograms, ["path", "entrance", "surface"]) === false)).toBe(true);
+  });
+
+  it("4b. at least one fictional (demo) venue meets path, entrance and surface", () => {
+    const ok = summaries().some(
+      ({ v, summary }) => v.name.endsWith(" (demo)") && meetsNeeds(summary.pictograms, ["path", "entrance", "surface"]) === true,
+    );
+    expect(ok).toBe(true);
   });
 
   it("5. saving an extraction for an existing venue adds AI observations", () => {

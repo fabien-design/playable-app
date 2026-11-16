@@ -10,6 +10,9 @@ import { buildSeed } from "../data";
 const NOW = new Date("2026-11-16T14:00:00Z"); // Monday 9:00 AM in New York
 const seed = buildSeed(NOW);
 const realIds = real.venues.map((v) => v.id);
+const isFictional = (v: { name: string }) => v.name.endsWith(" (demo)");
+const realVenues = () => seed.venues.filter((v) => realIds.includes(v.id));
+const fictionalVenues = () => seed.venues.filter((v) => !realIds.includes(v.id));
 const obsFor = (venueId: string, field: FieldKey) =>
   seed.observations.filter((o) => o.venueId === venueId && o.field === field);
 const going = (id: string) => seed.groupMembers.filter((m) => m.groupId === id && m.status === "going").length;
@@ -21,8 +24,29 @@ const nyAt = (iso: string, day: number, hour: number) => {
 };
 
 describe("real seed: venues", () => {
-  it("has exactly the venue ids of venues.json", () => {
-    expect(seed.venues.map((v) => v.id).sort()).toEqual([...realIds].sort());
+  it("contains every venue id of venues.json", () => {
+    const ids = new Set(seed.venues.map((v) => v.id));
+    expect(realIds.every((id) => ids.has(id))).toBe(true);
+  });
+
+  it("has 44 venues with unique ids: 14 real and 30 fictional", () => {
+    expect(seed.venues.length).toBe(44);
+    expect(new Set(seed.venues.map((v) => v.id)).size).toBe(44);
+    expect(realVenues().length).toBe(14);
+    expect(fictionalVenues().length).toBe(30);
+  });
+
+  it("names every fictional venue with a (demo) suffix and no real venue", () => {
+    expect(fictionalVenues().every(isFictional)).toBe(true);
+    expect(realVenues().some(isFictional)).toBe(false);
+    expect(venueById("venue_riverside")?.name).toBe("Riverside Park Courts (demo)");
+  });
+
+  it("keeps the old fictional venue ids and positions", () => {
+    const r = venueById("venue_riverside");
+    expect([r?.lat, r?.lng]).toEqual([42.3612, -71.067]);
+    expect(!!venueById("venue_community_gym") && !!venueById("venue_eastside_turf")).toBe(true);
+    expect(fictionalVenues().every((v) => v.id.startsWith("venue_"))).toBe(true);
   });
 
   it("keeps name, lat/lng and sports from venues.json", () => {
@@ -37,31 +61,51 @@ describe("real seed: venues", () => {
     expect(seed.venues.every((v) => v.isDemo)).toBe(true);
   });
 
-  it("leaves no fictional venue id anywhere in the output", () => {
-    const json = JSON.stringify(seed);
-    for (const id of ["venue_riverside", "venue_community_gym", "venue_eastside_turf"]) {
-      expect(json.includes(id)).toBe(false);
-    }
-  });
-
-  it("gives at least 10 of 14 venues readable opening hours", () => {
-    expect(seed.venues).toHaveLength(14);
-    const readable = seed.venues.filter((v) => parseHours(v.openingHours).kind !== "unknown");
+  it("gives at least 10 of the 14 real venues readable opening hours", () => {
+    expect(realVenues()).toHaveLength(14);
+    const readable = realVenues().filter((v) => parseHours(v.openingHours).kind !== "unknown");
     expect(readable.length).toBeGreaterThanOrEqual(10);
   });
 });
 
+describe("fictional venues: observations", () => {
+  it("carries player and manager sources across fictional venues", () => {
+    const fic = new Set(fictionalVenues().map((v) => v.id));
+    const srcs = new Set(seed.observations.filter((o) => fic.has(o.venueId)).map((o) => o.source));
+    expect(srcs.has("player") && srcs.has("manager")).toBe(true);
+  });
+
+  it("has at least one verified pictogram on a fictional venue", () => {
+    const ok = fictionalVenues().some((v) =>
+      PICTOGRAM_KEYS.some((k) => computeStatus(obsFor(v.id, k), NOW).verified === true),
+    );
+    expect(ok).toBe(true);
+  });
+
+  it("gives every fictional venue at least one observation", () => {
+    expect(fictionalVenues().every((v) => seed.observations.some((o) => o.venueId === v.id))).toBe(true);
+  });
+});
+
 describe("real seed: observations", () => {
+  it("only gives real venues demo and ai observations, never verified", () => {
+    const ids = new Set(realIds);
+    const rows = seed.observations.filter((o) => ids.has(o.venueId));
+    expect(rows.every((o) => o.source === "demo" || o.source === "ai")).toBe(true);
+    const verified = realVenues().some((v) => PICTOGRAM_KEYS.some((k) => computeStatus(obsFor(v.id, k), NOW).verified));
+    expect(verified).toBe(false);
+  });
+
   const status = (venueId: string, f: FieldKey) => computeStatus(obsFor(venueId, f), NOW);
 
-  it("gives every venue at least one demo observation", () => {
-    for (const v of seed.venues) {
+  it("gives every real venue at least one demo observation", () => {
+    for (const v of realVenues()) {
       expect(seed.observations.some((o) => o.venueId === v.id && o.source === "demo")).toBe(true);
     }
   });
 
   it("never verifies a field backed only by demo observations", () => {
-    for (const v of seed.venues)
+    for (const v of realVenues())
       for (const k of PICTOGRAM_KEYS) {
         const o = obsFor(v.id, k);
         if (o.length > 0 && o.every((x) => x.source === "demo")) expect(computeStatus(o, NOW).verified).toBe(false);

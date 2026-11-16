@@ -13,6 +13,7 @@ import { ensureSeeded, resetDemo } from "../index";
 
 const NOW = new Date("2026-11-16T14:00:00Z");
 const GROUPS = buildSeed(NOW).groups.length;
+const VENUES = buildSeed(NOW).venues.length;
 let db: SQLJsDatabase<typeof schema>;
 
 beforeEach(async () => {
@@ -32,9 +33,10 @@ describe("real seed on a real SQLite", () => {
     expect(ensureSeeded(db, NOW)).toBe(false);
   });
 
-  it("seeds the 14 real venues, the groups and Alex at 460 points", () => {
+  it("seeds the 44 venues (14 real + 30 fictional), the groups and Alex at 460 points", () => {
     ensureSeeded(db, NOW);
-    expect([n(schema.venues), n(schema.groups), alex().points, alex().isActive]).toEqual([14, GROUPS, 460, true]);
+    expect([n(schema.venues), n(schema.groups), alex().points, alex().isActive]).toEqual([44, GROUPS, 460, true]);
+    expect(VENUES).toBe(44);
   });
 
   it("stores the AI observation of boston-common with its source", () => {
@@ -61,6 +63,7 @@ describe("real seed on a real SQLite", () => {
 
     expect([alex().points, alex().isActive]).toEqual([460, true]);
     expect([n(schema.groups), n(schema.donations), n(schema.groupReports)]).toEqual([GROUPS, 0, 0]);
+    expect(n(schema.venues)).toBe(44);
   });
 
   it("keeps the AI observation source after reset", () => {

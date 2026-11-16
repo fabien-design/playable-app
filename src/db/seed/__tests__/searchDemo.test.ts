@@ -45,8 +45,14 @@ function rankFor(player: typeof alex, filters: SearchFilters) {
 describe("slice 2 on the real seed", () => {
   const sentence = parseQuery("basketball court near me");
 
-  it("ranks no fictional venue", () => {
-    expect(venues.some((v) => v.id.startsWith("venue_"))).toBe(false);
+  it("ranks the fictional (demo) venues too", () => {
+    expect(venues.length).toBe(44);
+    expect(venues.some((v) => v.name.endsWith(" (demo)"))).toBe(true);
+  });
+
+  it("gives Maya at least one result for a basketball court within 15 miles", () => {
+    const wide = { ...sentence, maxDistanceMi: 15 };
+    expect(rankFor(maya, wide).length >= 1).toBe(true);
   });
 
   it("returns at least one result for 'basketball court near me'", () => {

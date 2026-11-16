@@ -10,3 +10,7 @@ AI observations (source `ai`) weigh 0.8 (one fresh AI fact reads "Yes (estimated
 - Each AI fact is shown with its Source: URL, quote, date.
 - Demo statuses must be labeled as demo wherever shown, so nobody mistakes them for real accessibility data.
 - Never invent real organizations as partners: Sponsors and charities stay fictional.
+
+## Note: fictional Venues kept
+
+The seed also keeps 30 fictional Venues (`src/db/seed/demoVenues.ts`), each named with a " (demo)" suffix, next to the 14 real ones, so every Pictogram state and Verified results can be shown. Groups stay at real Venues.

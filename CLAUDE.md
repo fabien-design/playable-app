@@ -31,7 +31,7 @@ Install native-ish packages with `npx expo install <pkg>` (it picks versions mat
 - **Never send personal data to the AI.** Only the search sentence.
 - **US conventions in the UI**: English only, miles, 12-hour clock ("6:00 PM"), dates and "today" computed in `America/New_York`, whatever the phone's timezone.
 - **Accessibility of the app itself**: every pictogram and state has an icon **and** a text label (never color alone); every touchable has an `accessibilityLabel`; touch targets ≥ 44 pt; support Dynamic Type (no fixed heights on text containers).
-- **Demo data**: Players, Groups, charities and Sponsors are fictional; Venues are real (ADR-0008) with demo-generated accessibility statuses. Never invent real organizations as partners.
+- **Demo data**: Players, Groups, charities and Sponsors are fictional; the 14 real Venues (ADR-0008) have demo-generated accessibility statuses, and 30 fictional Venues whose names end with "(demo)" are kept so every Pictogram state and Verified results can be shown. Never invent real organizations as partners.
 - Screens never import from `src/db` directly: they go through `src/data/` (repositories and hooks). That's what will let a real backend replace SQLite later.
 
 ## Project layout (target)

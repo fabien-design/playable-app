@@ -23,7 +23,7 @@ IDs are text (`"venue_riverside"`, `"player_alex"`, or `crypto.randomUUID()` for
 
 ## Seed (`src/db/seed/`)
 
-Run on first launch and by **Reset demo**. Venues come from `src/db/seed/ai/venues.json` (real names, addresses, locations and sports from public pages, see ADR-0008) with demo-generated accessibility statuses (`isDemo: true`). Players, Groups, charities and Sponsors are fictional. The `ai` source is never "verified".
+Run on first launch and by **Reset demo**. Venues come from `src/db/seed/ai/venues.json` (real names, addresses, locations and sports from public pages, see ADR-0008) with demo-generated accessibility statuses (`isDemo: true`). Players, Groups, charities and Sponsors are fictional. The seed mixes the 14 real Venues (demo accessibility statuses, real AI fact) and 30 fictional Venues whose names end with "(demo)", kept so every Pictogram state and Verified results can be shown. The `ai` source is never "verified".
 
 - **Players**: Alex (no needs, 460 Points, active), Maya (needs: `path`, `entrance`, `surface`, `toilets`, 120 Points), plus 14 background players (Jordan, Sam, Priya, Luis, Chen, Fatou, Noah, Grace, Ava, Diego, Hana, Marcus, Zoe, Omar) who appear as Group members and as the authors of confirmations.
 - **Venues**: real ones from `src/db/seed/ai/venues.json`, built by `npm run ingest` from `scripts/sources.json` (official pages of Boston-area community centers, pools and parks, see ADR-0008). Accessibility statuses are demo-generated (`isDemo: true`), and so are hours where none were found.
