@@ -5,7 +5,8 @@ import { buildExtractionPrompt, parseExtraction, type VenueExtraction } from "./
 import { AiError, DEFAULT_FALLBACK_MODEL, DEFAULT_GEMINI_MODEL, geminiUrl, type AiDeps } from "./gemini";
 import { logAi } from "./log";
 
-const MAX_TEXT = 30000;
+const MAX_TEXT = 60000;
+const CHUNK = 12000;
 const BUDGET_MS = 10_000;
 const ATTEMPT_TIMEOUT_MS = 8000;
 const RETRY_DELAY_MS = 1200;
@@ -161,15 +162,74 @@ export async function extractFromText(
   const truncated = text.length > MAX_TEXT;
   const capped = truncated ? text.slice(0, MAX_TEXT) : text;
   const { text: safe, redacted } = redactPersonalData(capped, { keepAddresses: true });
-  const message = [
-    `Source name: ${meta.sourceName}`,
-    `Source URL: ${meta.sourceUrl}`,
-    ...(meta.venueHint ? [`Venue hint: ${meta.venueHint}`] : []),
-    "",
-    safe,
-  ].join("\n");
-  const json = await callGemini([{ text: message }], `extract text: ${meta.sourceName}`, redacted, truncated, deps);
-  return parseExtraction(json, capped);
+  const chunks = splitChunks(safe);
+  const results: VenueExtraction[] = [];
+  for (const chunk of chunks) {
+    const message = [
+      `Source name: ${meta.sourceName}`,
+      `Source URL: ${meta.sourceUrl}`,
+      ...(meta.venueHint ? [`Venue hint: ${meta.venueHint}`] : []),
+      "",
+      chunk,
+    ].join("\n");
+    const json = await callGemini([{ text: message }], `extract text: ${meta.sourceName}`, redacted, truncated, deps);
+    results.push(parseExtraction(json, chunk));
+  }
+  return mergeExtractions(results);
+}
+
+function splitChunks(text: string): string[] {
+  if (text.length <= CHUNK) return [text];
+  const chunks: string[] = [];
+  let cur = "";
+  const push = () => {
+    if (cur) chunks.push(cur);
+    cur = "";
+  };
+  for (let line of text.split("\n")) {
+    while (line.length > CHUNK) {
+      push();
+      chunks.push(line.slice(0, CHUNK));
+      line = line.slice(CHUNK);
+    }
+    if (cur && cur.length + 1 + line.length > CHUNK) push();
+    cur = cur ? cur + "\n" + line : line;
+  }
+  push();
+  return chunks;
+}
+
+const nameKey = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+function mergeExtractions(list: VenueExtraction[]): VenueExtraction {
+  if (list.length === 1) return list[0];
+  type V = VenueExtraction["venues"][number];
+  const map = new Map<string, V>();
+  for (const r of list) {
+    for (const v of r.venues) {
+      const key = nameKey(v.name) || v.name;
+      const cur = map.get(key);
+      if (!cur) {
+        map.set(key, { ...v, sports: [...v.sports], facts: [...v.facts], events: [...v.events] });
+        continue;
+      }
+      const seen = new Set(cur.facts.map((f) => `${f.field}|${f.quote}`));
+      for (const f of v.facts) if (!seen.has(`${f.field}|${f.quote}`)) cur.facts.push(f);
+      for (const s of v.sports) if (!cur.sports.includes(s)) cur.sports.push(s);
+      const evSeen = new Set(cur.events.map((e) => `${e.title}|${e.startsAt}`));
+      for (const e of v.events) if (!evSeen.has(`${e.title}|${e.startsAt}`)) cur.events.push(e);
+      cur.address ??= v.address;
+      if (cur.lat === undefined && v.lat !== undefined && v.lng !== undefined) {
+        cur.lat = v.lat;
+        cur.lng = v.lng;
+      }
+      cur.accessType ??= v.accessType;
+      cur.indoor ??= v.indoor;
+      cur.surfaceLabel ??= v.surfaceLabel;
+      cur.openingHours ??= v.openingHours;
+    }
+  }
+  return { venues: [...map.values()] };
 }
 
 export async function extractFromImage(base64: string, mimeType: string, deps: AiDeps = {}): Promise<VenueExtraction> {
