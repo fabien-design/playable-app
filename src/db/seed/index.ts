@@ -4,6 +4,7 @@ import type { BaseSQLiteDatabase, SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import * as schema from "../schema";
 import { buildSeed } from "./data";
+import { AFFILIATE_OFFERS, FEATURED_LISTINGS, SPONSORED_CARDS, SPONSOR_ROWS } from "./economy";
 
 type SyncDb = BaseSQLiteDatabase<"sync", any, typeof schema>;
 
@@ -17,6 +18,9 @@ function insertAll<T extends SQLiteTable>(tx: SyncDb, table: T, rows: T["$inferI
 
 /** Children first, so foreign keys never point to a deleted row. */
 const TABLES_DELETE_ORDER: SQLiteTable[] = [
+  schema.featuredListings,
+  schema.sponsoredCards,
+  schema.affiliateOffers,
   schema.donations,
   schema.pointsLedger,
   schema.groupReports,
@@ -27,6 +31,7 @@ const TABLES_DELETE_ORDER: SQLiteTable[] = [
   schema.corrections,
   schema.checkins,
   schema.charities,
+  schema.sponsors,
   schema.venues,
   schema.players,
 ];
@@ -41,6 +46,10 @@ export function seedDatabase(db: SyncDb, now: Date = new Date()) {
     insertAll(tx, schema.groupMembers, s.groupMembers);
     insertAll(tx, schema.events, s.events);
     insertAll(tx, schema.charities, s.charities);
+    insertAll(tx, schema.sponsors, SPONSOR_ROWS);
+    insertAll(tx, schema.featuredListings, FEATURED_LISTINGS);
+    insertAll(tx, schema.sponsoredCards, SPONSORED_CARDS);
+    insertAll(tx, schema.affiliateOffers, AFFILIATE_OFFERS);
     insertAll(tx, schema.pointsLedger, s.pointsLedger);
   });
 }

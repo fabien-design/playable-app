@@ -1,5 +1,6 @@
 // Example partners: fictional. Real partners are still to be signed.
 import type { NewCharity } from "../schema";
+import { SPONSOR_ROWS } from "./economy";
 
 export const CHARITIES: NewCharity[] = [
   {
@@ -17,4 +18,4 @@ export const CHARITIES: NewCharity[] = [
 ];
 
 /** Fictional Sponsors that fund Donations (used from slice 6). */
-export const SPONSORS = ["Northpoint Health (example)", "Fieldline Equipment (example)"] as const;
+export const SPONSORS = SPONSOR_ROWS.map((s) => s.name);
