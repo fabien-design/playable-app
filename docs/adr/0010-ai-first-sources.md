@@ -1,5 +1,7 @@
 # AI reads every source first
 
+Status: amended by ADR-0012 (disagreement gives Unverified, not a "Conflicting" state).
+
 Amends ADR-0008 and ADR-0009. ADR-0008 proved AI ingestion on one AI page only, and ADR-0009 read urbnparks.com with a plain parser. To cover many Venues, AI becomes the core reader.
 
 ## Decision

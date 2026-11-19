@@ -1,0 +1,20 @@
+# findings.log: root causes and facts established while working. Append-only, dated, newest at the bottom.
+# Format: YYYY-MM-DD [area] fact. Evidence: file/commit/log.
+
+2026-11-12 [ai] Some city pages are bot-protected stubs; the AI must not read them as content. Guard: stub-guard (blocked-page check). Never bypass bot protection.
+2026-11-16 [ai/privacy] Personal-data redaction removed street addresses ("16 Stillman St"), so Gemini could not place Cutillo Park ("AI could not read this source"). Public addresses are now kept (keepAddresses). Evidence: review-empty commit a5b88ef.
+2026-11-16 [geo] A Venue pinned at the wrong place came from geocoding fallbacks; each extracted Venue must carry its own lat/lng (index mismatch bug fixed in pin-preview). `[GEO]` log in the app shows the query used.
+2026-11-16 [geo] Nominatim finds nothing when a Boston neighborhood is in the query ("Polcari Playground, Downtown, Boston, MA"). Query "<name>, Boston, MA", or "<name>, <Town>, MA" for Brookline/Cambridge/Somerville/Newton/Quincy/Watertown/Medford/Chelsea. Evidence: scripts/catalog/match.ts parkQuery, commit 4dacac9.
+2026-11-16 [geo] Nominatim policy: 1 request/s, User-Agent "PlayableDemoBot/1.0 (education project)". Never put a personal email in the UA.
+2026-11-16 [catalog] Crawled courts may have no address; cityOf crashed on them. Fallback: geocoder label or "<hood>, Boston, MA"; cityOf falls back to Boston. Known odd result: "East, Boston, MA". Evidence: fix-address e483b90.
+2026-11-16 [tests] @electric-sql/pglite does not load under jest-expo (ESM / import.meta). Schema tests run with node:test: `npx tsx --test supabase/tests/schema.node.mts`.
+2026-11-16 [seed] JSON imports type fact "method" as string; factToObservation treats anything but "parser" as AI. Cast at the call site. Evidence: src/db/seed/observations.ts, commit 80f5c5a.
+2026-11-16 [supabase] Tables only exist after the user runs supabase/migrations/*.sql in the Supabase SQL editor; before that: "Could not find the table 'public.catalog_venues'".
+2026-11-16 [supabase] Reads through the REST API are capped at 1000 rows by default; fine for the demo, paginate later.
+2026-11-16 [supabase] RLS alone was not enough: `revoke all ... from anon, authenticated` before the select grants. `npm run catalog:check` prints "write with publishable key refused: yes".
+2026-11-16 [ai] Gemini re-reads can change the verbatim quote it picks; tests must assert the spec (a lighting fact with a quote present in the source), not an exact quote.
+2026-11-16 [sources] scripts/sources.json tests forbid a `list` entry, so the cometoboston list page lives in the LIST_PAGES constant of scripts/ingest.ts.
+2026-11-16 [domain] No "Conflicting" Pictogram state exists; opposing facts give Unverified (ADR-0012).
+2026-11-16 [security] The secret scan only matched test literals ("AIza", "sb_secret_", "sb_publishable_x"), no real keys.
+2026-11-19 [ai] Real Gemini (free tier, flash-lite) on a 12,000-char chunk exceeds the app timeout (8 s per call, 10 s budget in src/ai/extract.ts). The tests never saw it because they use a fake Gemini. extractFromText already takes deps.timeoutMs / deps.budgetMs; scripts/ingest.ts passes only { apiKey }. (ADR-0015)
+2026-11-19 [supabase] catalog_facts unique (venue_id, field, source_url) rejects the AI + parser pair that crossCheck keeps for one urbnparks page. addFacts deletes before inserting, so a failed insert loses data (14 -> 12 facts, Polcari facts lost). (ADR-0014)

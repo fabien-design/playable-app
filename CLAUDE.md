@@ -10,6 +10,7 @@ Playable is a mobile app (iOS + Android) for the *Terrains pour tous* project: a
 4. `docs/DESIGN.md`: the look (tokens, components). Reference images are in `docs/design/`.
 5. `docs/DATA.md`: database schema, seed data, and the domain rules (Confidence, ranking, Points).
 6. The current slice spec in `docs/slices/`: work on **one slice at a time**.
+7. `docs/HANDOFF.md` (current state and next steps), `docs/findings.log` (root causes found) and `docs/attempts.log` (what failed, don't retry it). Append to them when something is found or fails; decisions go in a new ADR (changes only by supersession).
 
 ## Stack
 

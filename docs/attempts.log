@@ -1,0 +1,13 @@
+# attempts.log: what was tried and failed, and why, so the next agent does not try it again. Append-only, dated.
+# Format: YYYY-MM-DD [box] tried -> result -> why -> what replaced it.
+
+2026-11-16 [checkout] Checking out tg-slice7 in the main folder -> refused -> branch already checked out in .graph/worktrees/_integration -> remove the worktree first.
+2026-11-16 [demo-venues] Spec said 25 fictional Venues -> counts wrong -> there are really 30 -> tests use 30 demo / 44 total (before crawling).
+2026-11-16 [supabase-schema] Schema tests with pglite inside jest -> crash -> ESM/import.meta unsupported by jest-expo -> node:test via tsx.
+2026-11-16 [dashboard] Dashboard opened over file:// polling state.json -> no live update -> Chrome blocks file:// fetch -> serve with `python -m http.server 8765 -d .graph` (the user runs it; the auto-mode classifier denied it for the agent).
+2026-11-16 [catalog-store] upsert of a Venue -> wiped first_seen/last_seen dates -> fixed to keep dates. Verifier catch.
+2026-11-16 [app-catalog] catalogSync deleting every local catalog row -> would erase "Add from a source" facts -> deletes only `_cat` ids or matching sourceUrls.
+2026-11-16 [ingest-cmd] INGEST_FIXTURES=1 still reached the real Supabase -> fixed: fixture mode never touches network or Supabase. An empty Supabase is bootstrapped from venues.json (else the 14 original Venues are lost).
+2026-11-16 [gate-catalog] Gate test imported buildSeed from the wrong module -> fixed import.
+2026-11-16 [ingest-run] First real run: only 4 new courts -> neighborhood in the geocode query -> geo-fix. Thresholds lowered to >= 20 Venues / >= 8 with facts (user: "it's still a demo").
+2026-11-19 [ai-run] Real run `npm run ingest -- --max-age-days 0` in worktree ai-run -> `list failed https://outdoors.cometoboston.com/free-tennis-courst-in-boston: timeout` then `Supabase addFacts insert failed: duplicate key value violates unique constraint "catalog_facts_venue_id_field_source_url_key"`, exit 1. aiRun test 2 failed / 5 passed; catalog:check 24 Venues, 12 facts. Why: see findings 2026-11-19. Replacement: box ai-fix (ADR-0014, ADR-0015), proposed, waiting for "validated".
