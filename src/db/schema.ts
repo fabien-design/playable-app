@@ -30,6 +30,7 @@ export const players = sqliteTable("players", {
   workLng: real("work_lng"),
   points: integer("points").notNull().default(0),
   isActive: bool("is_active").notNull().default(false),
+  premiumSince: text("premium_since"),
 });
 
 export const venues = sqliteTable("venues", {
@@ -188,6 +189,43 @@ export const charities = sqliteTable("charities", {
   description: text("description").notNull(),
 });
 
+export const sponsors = sqliteTable("sponsors", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  kind: text("kind").$type<"adaptive" | "health" | "equipment">().notNull(),
+  donationBudgetUsd: integer("donation_budget_usd").notNull(),
+  donatedUsd: integer("donated_usd").notNull().default(0),
+});
+
+export const featuredListings = sqliteTable("featured_listings", {
+  id: text("id").primaryKey(),
+  venueId: text("venue_id")
+    .notNull()
+    .references(() => venues.id, { onDelete: "cascade" }),
+  sponsorId: text("sponsor_id")
+    .notNull()
+    .references(() => sponsors.id, { onDelete: "cascade" }),
+  label: text("label").notNull(),
+});
+
+export const sponsoredCards = sqliteTable("sponsored_cards", {
+  id: text("id").primaryKey(),
+  sponsorId: text("sponsor_id")
+    .notNull()
+    .references(() => sponsors.id, { onDelete: "cascade" }),
+  sport: text("sport"),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+});
+
+export const affiliateOffers = sqliteTable("affiliate_offers", {
+  id: text("id").primaryKey(),
+  sport: text("sport").notNull(),
+  shop: text("shop").notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+});
+
 export const donations = sqliteTable("donations", {
   id: text("id").primaryKey(),
   playerId: text("player_id")
@@ -199,6 +237,7 @@ export const donations = sqliteTable("donations", {
   points: integer("points").notNull(),
   amountUsd: integer("amount_usd").notNull(),
   sponsorName: text("sponsor_name").notNull(),
+  sponsorId: text("sponsor_id").references(() => sponsors.id),
   createdAt: text("created_at").notNull(),
 });
 
@@ -221,3 +260,8 @@ export type Charity = typeof charities.$inferSelect;
 export type NewCharity = typeof charities.$inferInsert;
 export type Donation = typeof donations.$inferSelect;
 export type GroupReport = typeof groupReports.$inferSelect;
+export type Sponsor = typeof sponsors.$inferSelect;
+export type NewSponsor = typeof sponsors.$inferInsert;
+export type FeaturedListing = typeof featuredListings.$inferSelect;
+export type SponsoredCard = typeof sponsoredCards.$inferSelect;
+export type AffiliateOffer = typeof affiliateOffers.$inferSelect;

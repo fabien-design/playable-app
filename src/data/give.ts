@@ -29,6 +29,7 @@ export function giveFive(playerId: string, charityId: string, now = new Date()):
         points: DONATION.points,
         amountUsd: DONATION.usd,
         sponsorName: SPONSORS[count % SPONSORS.length],
+        sponsorId: null,
         createdAt: now.toISOString(),
       };
       tx.insert(donations).values(donation).run();
