@@ -38,6 +38,8 @@ Bottom tabs: **Map · Groups · Give · Profile**. See `docs/design/` for the re
   - **Directions**: opens Apple Maps / Google Maps with the Venue as destination.
   - **Join · 6 PM pick-up** if the Venue has an upcoming Group today, else **Start a group**.
   - Tapping the card opens the Venue sheet.
+- **Featured** Venue: at most one, in its own labeled slot above the ranked results. The ranked order is unchanged and Featured never grants the Accessible badge.
+- **Sponsored** card: free Players see one after the 3rd result. Premium hides it.
 - After a search: results ranked with a short reason line ("Lit · open till 10 PM · route confirmed 3 days ago") and warnings ("Restroom not verified").
 
 ### Venue sheet
@@ -47,6 +49,8 @@ Bottom tabs: **Map · Groups · Give · Profile**. See `docs/design/` for the re
 - Facts row: **Hours**, **Surface**, and a sport-specific fact (Hoops for basketball, Courts for tennis…).
 - **Accessibility** grid: the 12 pictograms with a 4-state legend (Yes, Partial, No, Unverified). Each pictogram shows its state with a corner icon (✓, half circle, ✕, ?). Unverified is drawn grey and dashed. Tapping a pictogram shows its description, sources and last confirmation.
 - Confidence bar: 5 segments plus "Confirmed 3 days ago by 4 players".
+- **Gear for <sport>** card, labeled "Affiliate link: Playable may earn a commission" (fictional).
+- **Booking help** (Premium) on Venues with booking or a fee.
 - Upcoming Groups at this Venue, and Events found online for this Venue.
 - **I played here**: Check-in flow. **Report a problem**: Correction flow.
 
@@ -64,17 +68,26 @@ Modal with three reasons: **Wrong hours**, **Wrong accessibility info** (pick th
 - Group cards: title, Venue and distance, day and time, avatars + "7/10 going", tags (Beginners welcome, Open to all, Level 2), button **Join**, **Waitlist** (when full) or **Going ✓** / **Leave**.
 - **Events found online** section: same card shape, tagged "Found online by AI · 2 days ago", source name, button **Open source** and secondary **Make it a group**.
 - Footer banner: "Public venues only · report any behavior · code of conduct".
-- **Start a group** (from a Venue or the card): sport, title (prefilled "Pick-up basketball"), day, time, duration, places, level, Beginners welcome, Adaptive sport.
+- **Start a group** (from a Venue or the card): sport, title (prefilled "Pick-up basketball"), day, time, duration, places, level, Beginners welcome, Adaptive sport. Premium adds **Repeat weekly** (2 to 4 weeks) and invite text.
+- Free Players see one Sponsored card in Groups.
 
 ### Give
 
 - Points balance, with progress to the next $5 ("460 / 500").
 - How to earn: Check-in +20, each answer +10. Daily goal (1 Check-in) and monthly goal (10 answers).
 - Charities (fictional, labelled "Example partners: real partners to be signed"): one adaptive-sports charity and one homeless-support charity.
-- **Give $5** (500 Points): pick a charity, confirm, receipt card "Funded by [sponsor]: Playable never pays out money to Players". Total donated by the Player and by the community (demo number).
+- **Give $5** (500 Points): pick a charity, confirm, receipt card "Funded by [sponsor]: Playable never pays out money to Players". Total donated by the Player and by the community (demo number). Each Donation takes $5 from a fictional Sponsor's budget, in turn. When no Sponsor has $5 left, Give says "Donations are paused until a Sponsor adds funds. Your Points are kept."
+
+### Premium
+
+- Price "$34.99/year" and "Demo: no payment is taken". Buttons **Start Premium (demo)** and **End Premium (demo)**.
+- Unlocks advanced filters (Verified only, lighting, indoor, surface, open at), Booking help and Repeat weekly. Hides Sponsored cards.
+- Locked features show a lock icon and the text "Premium". Premium never locks pictograms, Confidence, Source or the Accessible badge (ADR-0017).
+- Alerts are shown as "after the demo".
 
 ### Profile
 
+- **Premium** row opens the Premium screen.
 - Persona switch: Alex ↔ Maya.
 - Accessibility profile: the 12 pictograms as toggles (optional, "used only to rank Venues for you").
 - Favorite sports.
@@ -84,7 +97,7 @@ Modal with three reasons: **Wrong hours**, **Wrong accessibility info** (pick th
 
 ## Out of scope for this prototype
 
-Accounts and login, a shared backend, the real AI scraper (Events are mock data), adding new Venues, premium subscription, sponsor billing, real payments to charities, push notifications.
+Accounts and login, a shared backend, the real AI scraper (Events are mock data), adding new Venues, real payments for Premium, sponsor billing, real payments to charities, push notifications.
 
 ## Business model (for context only, nothing to build)
 

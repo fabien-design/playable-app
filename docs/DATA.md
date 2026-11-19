@@ -8,7 +8,7 @@ IDs are text (`"venue_riverside"`, `"player_alex"`, or `crypto.randomUUID()` for
 
 | Table | Columns |
 | --- | --- |
-| `players` | id, name, initials, needs (json: pictogram keys), favoriteSports (json), homeLat, homeLng, workLat, workLng, points (int), isActive (bool, the current persona) |
+| `players` | id, name, initials, needs (json: pictogram keys), favoriteSports (json), homeLat, homeLng, workLat, workLng, points (int), premiumSince (nullable ISO date: null means free), isActive (bool, the current persona) |
 | `venues` | id, name, sports (json), lat, lng, city, neighborhood, accessType (`public` · `booking` · `members`), indoor (bool), surfaceLabel ("Smooth asphalt"), sportFact (json, e.g. `{ "label": "Hoops", "value": "2 (full court)" }`), openingHours (OSM-style text, e.g. `"Mo-Su 06:00-22:00"`), illustration (`basketball_court` · `tennis_court` · `field` · `track` · `pool` · `gym`), isDemo (bool: the accessibility statuses are demo data, and so are the hours when none were found; name, location and sports are real, see ADR-0008; the street address is not a column: it is kept in `scripts/sources.json` and `src/db/seed/ai/venues.json` and shown via the source, while the table stores `city` and `neighborhood`) |
 | `observations` | id, venueId, field (one of the 12 pictogram keys, or `hours`), value (`yes` · `partial` · `no`), source (`player` · `manager` · `osm` · `city` · `ai` · `demo` · `correction`), playerId (nullable), checkinId (nullable), sourceUrl (nullable), sourceName (nullable), quote (nullable), observedAt. The evidence columns are filled for `ai` observations (URL, quote) |
 | `checkins` | id, playerId, venueId, askedFields (json), answeredFields (json), createdAt |
@@ -19,7 +19,11 @@ IDs are text (`"venue_riverside"`, `"player_alex"`, or `crypto.randomUUID()` for
 | `events` | id, venueId, title, sport, startsAt, organizerName, sourceName, sourceUrl, foundAt, adaptive (bool), beginnerFriendly (bool). Events come from real feeds (`sourceUrl` is the real item link, `organizerName` is the real one) or are demo Events (`sourceName` ends with "(demo)", `sourceUrl` is `https://example.org/...`, `organizerName` is fictional) |
 | `points_ledger` | id, playerId, delta, reason (`checkin` · `answer` · `donation`), createdAt |
 | `charities` | id, name (fictional), cause, description |
-| `donations` | id, playerId, charityId, points (500), amountUsd (5), sponsorName (fictional), createdAt |
+| `donations` | id, playerId, charityId, points (500), amountUsd (5), sponsorName (fictional), sponsorId (nullable), createdAt |
+| `sponsors` | id, name (fictional, ends with "(example)"), kind (`adaptive` · `health` · `equipment`), donationBudgetUsd, donatedUsd (default 0) |
+| `featured_listings` | id, venueId, sponsorId, label |
+| `sponsored_cards` | id, sponsorId, sport (null = generic), title, body |
+| `affiliate_offers` | id, sport, shop, title, body |
 
 ## Seed (`src/db/seed/`)
 
@@ -31,6 +35,14 @@ Run on first launch and by **Reset demo**. Venues come from `src/db/seed/ai/venu
 - **Groups**: about 25 over the next 10 days at real Venues, including a beginners pick-up basketball Group today 6:00 PM (7/10 going), a wheelchair basketball Group on Saturday 10:00 AM (9/12, open to all, adaptive), and a soccer 7v7 Group tomorrow 7:00 PM (14/14, Level 2; full, so Waitlist; 14 distinct background players, which is why there are 14). Seed Group members are background players only, so Alex and Maya can still Join. "Today" and "tomorrow" are computed at seed time in `America/New_York`.
 - **Events**: come from the real RSS feeds listed in `scripts/sources.json`, plus a few demo Events if needed (e.g. an adaptive tennis clinic, a Saturday 5K group run), each with `sourceName` and `foundAt` 1–5 days ago. Demo Events use a `sourceName` ending with "(demo)" and `https://example.org/...` URLs, a fictional `organizerName`, and never name a real organization as partner.
 - **Charities**: 2–3 fictional ones (one adaptive sports, one homeless support), sponsor names fictional too.
+
+## Economy (ADR-0016 to 0019)
+
+- Seed: 3 fictional Sponsors "(example)", one per kind (adaptive sport, health, equipment), each with a budget, plus a few featured listings, Sponsored cards and affiliate offers.
+- **Donation rule**: each Donation takes $5 from a Sponsor budget, in turn. When no Sponsor has $5 left, the Donation is refused ("Donations are paused until a Sponsor adds funds. Your Points are kept.") and no Points are spent.
+- Ads are picked on the phone by sport only. No personal data is used or sent.
+- `composeResults` puts the Featured Venue in its own slot and never changes the ranked order.
+- Reset demo restores Sponsor budgets and turns Premium off.
 
 ## Confidence (`src/domain/confidence.ts`)
 
