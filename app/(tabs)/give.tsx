@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { giveFive, useCharities, useDonatedOnPhoneUsd, useDonations, useLedger, type Donation } from "@/data/give";
+import { giveFive, useCharities, useSponsors, useDonatedOnPhoneUsd, useDonations, useLedger, type Donation } from "@/data/give";
 import { useActivePlayer } from "@/data/hooks";
 import { useNow } from "@/data/venues";
+import { canGive, remainingUsd, SPONSOR_FUNDS_MESSAGE } from "@/domain/donation";
 import { dayTimeLabel } from "@/domain/groups";
 import { COMMUNITY_DONATED_BASE_USD, DONATION, donationProgress, goalsProgress, POINTS } from "@/domain/points";
 import { Button } from "@/ui/components/Button";
+import { SponsorFunds } from "@/ui/components/SponsorFunds";
 import { Card } from "@/ui/components/Card";
 import { Icon } from "@/ui/components/Icon";
 import { colors, radius, space, type } from "@/ui/tokens";
@@ -21,12 +23,16 @@ export default function GiveScreen() {
   const ledger = useLedger(player?.id ?? null);
   const donatedOnPhone = useDonatedOnPhoneUsd();
   const now = useNow();
+  const sponsors = useSponsors();
   const goals = goalsProgress(ledger, now);
 
   const balance = player?.points ?? 0;
   const progress = donationProgress(balance);
   const charity = charities.find((c) => c.id === charityId) ?? null;
   const receiptCharity = receipt ? charities.find((c) => c.id === receipt.charityId) : null;
+
+  const can = canGive(balance, sponsors);
+  const fundsPaused = !can.ok && can.reason === "sponsorFunds";
 
   const give = () => {
     if (!player || !charity) return;
@@ -125,11 +131,13 @@ export default function GiveScreen() {
           );
         })}
 
+        <SponsorFunds sponsors={sponsors.map((x) => ({ name: x.name, remainingUsd: remainingUsd(x) }))} paused={fundsPaused} />
+
         <Button
           label={`Give $${DONATION.usd} (${DONATION.points} points)`}
           onPress={give}
-          disabled={!progress.canGive || !charity}
-          accessibilityHint={!progress.canGive ? `Needs ${DONATION.points} points` : !charity ? "Choose a charity first" : undefined}
+          disabled={!progress.canGive || fundsPaused || !charity}
+          accessibilityHint={fundsPaused ? SPONSOR_FUNDS_MESSAGE : !progress.canGive ? `Needs ${DONATION.points} points` : !charity ? "Choose a charity first" : undefined}
         />
 
         <Card style={styles.goals}>
