@@ -8,11 +8,15 @@ import { eventPrefill, REPORT_REASONS, useEventViews, useGroupViews } from "@/da
 import { useActivePlayer } from "@/data/hooks";
 import { useVenueCorrections } from "@/data/corrections";
 import { usePlayerLocation } from "@/data/location";
+import { usePremium } from "@/data/premium";
+import { useAffiliateOffer, useFeaturedFor } from "@/data/sponsored";
 import { useNow, useVenueView } from "@/data/venues";
-import { getSport, PICTOGRAM_KEYS, type PictogramKey } from "@/domain/catalog";
+import { getSport, isSportKey, PICTOGRAM_KEYS, type PictogramKey } from "@/domain/catalog";
 import { hoursToday } from "@/domain/hours";
 import { latestOutdated, outdatedLabel } from "@/domain/corrections";
 import { accessPills, HOURS_DOUBT_TEXT, hoursMayBeWrong } from "@/domain/venueText";
+import { AffiliateCard } from "@/ui/components/AffiliateCard";
+import { BookingHelp } from "@/ui/components/BookingHelp";
 import { Button } from "@/ui/components/Button";
 import { ConfidenceBar } from "@/ui/components/ConfidenceBar";
 import { EventCard } from "@/ui/components/EventCard";
@@ -42,6 +46,9 @@ export default function VenueSheetScreen() {
   const venueEvents = useEventViews(location.origin, { venueId: id });
   const actions = useGroupActions(player?.id ?? null);
   const outdated = latestOutdated(useVenueCorrections(id), now);
+  const { isPremium } = usePremium();
+  const featured = useFeaturedFor(id ? [id] : []);
+  const affiliate = useAffiliateOffer(venue?.sports[0] ?? "");
 
   if (!venue) {
     return (
@@ -75,6 +82,13 @@ export default function VenueSheetScreen() {
             <View style={styles.warnBanner} accessible accessibilityRole="alert" accessibilityLabel={outdatedLabel(outdated.daysAgo)}>
               <Icon name="alert-outline" size={18} color={colors.partialText} />
               <Text style={styles.warnText}>{outdatedLabel(outdated.daysAgo)}</Text>
+            </View>
+          ) : null}
+
+          {featured ? (
+            <View style={styles.featured} accessible accessibilityLabel="Featured">
+              <Icon name="star-circle-outline" size={18} color={colors.navy700} />
+              <Text style={styles.featuredText}>Featured</Text>
             </View>
           ) : null}
 
@@ -115,6 +129,13 @@ export default function VenueSheetScreen() {
           </View>
 
           <ConfidenceBar segments={s.segments} lastConfirmedDaysAgo={s.lastConfirmedDaysAgo} playerCount={s.playerCount} />
+
+          <BookingHelp accessType={venue.accessType} isPremium={isPremium} onLockedPress={() => router.push("/premium" as never)} />
+
+          <AffiliateCard
+            offer={affiliate ? { sportLabel: isSportKey(affiliate.sport) ? getSport(affiliate.sport).label : affiliate.sport, shop: affiliate.shop, title: affiliate.title, body: affiliate.body } : null}
+            onPress={() => Alert.alert("Demo only", "This shop is fictional and there is no real link. In the real app, Playable may earn a commission on purchases.")}
+          />
 
           <View style={styles.buttons}>
             <View style={styles.button}>
@@ -245,6 +266,8 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   name: { ...type.h1, color: colors.ink },
+  featured: { flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 32 },
+  featuredText: { ...type.small, fontWeight: "700", color: colors.navy700 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   facts: {
     flexDirection: "row",
