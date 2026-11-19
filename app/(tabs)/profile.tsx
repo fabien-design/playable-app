@@ -1,9 +1,10 @@
-import { Link } from "expo-router";
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Link, router } from "expo-router";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { resetDemo } from "@/data/demo";
 import { useActivePlayer, useDemoCounts } from "@/data/hooks";
+import { usePremium } from "@/data/premium";
 import { usePlayerLocation } from "@/data/location";
 import { getLastMapCenter } from "@/data/mapCenter";
 import { PERSONA_IDS, setActivePlayer, setFavoriteSports, setNeeds, setPlace } from "@/data/players";
@@ -26,6 +27,7 @@ export default function ProfileScreen() {
   const player = useActivePlayer();
   const counts = useDemoCounts();
   const location = usePlayerLocation();
+  const { isPremium } = usePremium();
 
   const confirmReset = () =>
     Alert.alert("Reset demo?", "This wipes every Check-in, Group, Correction and Donation on this phone and restores the demo data.", [
@@ -46,6 +48,19 @@ export default function ProfileScreen() {
         <Text style={styles.title} accessibilityRole="header">
           Profile
         </Text>
+
+        <Pressable
+          onPress={() => router.push("/premium")}
+          accessibilityRole="button"
+          accessibilityLabel={`Premium: ${isPremium ? "Premium (demo)" : "Free"}. Opens Premium.`}
+        >
+          <Card style={styles.premiumRow}>
+            <Icon name="star-outline" size={22} color={colors.navy700} />
+            <Text style={styles.toggleText}>Premium</Text>
+            <Text style={styles.body}>{isPremium ? "Premium (demo)" : "Free"}</Text>
+            <Icon name="chevron-right" size={22} color={colors.inkMuted} />
+          </Card>
+        </Pressable>
 
         <Card style={styles.card}>
           <Text style={styles.h2} accessibilityRole="header">
@@ -181,5 +196,6 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: minTouch },
   toggleText: { ...type.body, color: colors.ink, flex: 1 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  premiumRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: minTouch },
   place: { gap: space.sm, paddingVertical: space.xs },
 });
