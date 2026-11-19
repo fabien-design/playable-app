@@ -8,6 +8,7 @@ import { db } from "@/db/client";
 import { events, groupMembers, groupReports, groups, players, venues, type Event, type Group } from "@/db/schema";
 import type { SportKey } from "@/domain/catalog";
 import { haversineMi, type LatLng } from "@/domain/distance";
+import { weeklySeries } from "@/domain/groupSeries";
 import {
   buttonFor,
   goingCount,
@@ -162,34 +163,64 @@ export type StartGroupInput = NewGroupInput & {
   adaptive: boolean;
 };
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+function insertGroupWithOrganizer(tx: Tx, input: StartGroupInput, organizerId: string, now: Date): string {
+  const id = randomUUID();
+  tx.insert(groups)
+    .values({
+      id,
+      venueId: input.venueId,
+      organizerId,
+      sport: input.sport,
+      title: input.title.trim(),
+      startsAt: input.startsAt,
+      durationMin: input.durationMin,
+      capacity: input.capacity,
+      level: input.level,
+      beginnerFriendly: input.beginnerFriendly,
+      adaptive: input.adaptive,
+      cancelled: false,
+      createdAt: now.toISOString(),
+    })
+    .run();
+  tx.insert(groupMembers).values({ id: randomUUID(), groupId: id, playerId: organizerId, status: "going", joinedAt: now.toISOString() }).run();
+  return id;
+}
+
 /** Start a group: validated, the Organizer is Going. */
 export function startGroup(input: StartGroupInput, organizerId: string, now = new Date()): { ok: true; id: string } | { ok: false; errors: string[] } {
   const venue = db.select().from(venues).where(eq(venues.id, input.venueId)).get();
   if (!venue) return { ok: false, errors: ["This Venue no longer exists."] };
   const errors = validateNewGroup(input, venue, now);
   if (errors.length) return { ok: false, errors };
-  const id = randomUUID();
-  db.transaction((tx) => {
-    tx.insert(groups)
-      .values({
-        id,
-        venueId: input.venueId,
-        organizerId,
-        sport: input.sport,
-        title: input.title.trim(),
-        startsAt: input.startsAt,
-        durationMin: input.durationMin,
-        capacity: input.capacity,
-        level: input.level,
-        beginnerFriendly: input.beginnerFriendly,
-        adaptive: input.adaptive,
-        cancelled: false,
-        createdAt: now.toISOString(),
-      })
-      .run();
-    tx.insert(groupMembers).values({ id: randomUUID(), groupId: id, playerId: organizerId, status: "going", joinedAt: now.toISOString() }).run();
-  });
+  const id = db.transaction((tx) => insertGroupWithOrganizer(tx, input, organizerId, now));
   return { ok: true, id };
+}
+
+/** Premium: `count` weekly sessions, every one validated, all-or-nothing. */
+export function startGroupSeries(
+  input: StartGroupInput,
+  organizerId: string,
+  count: number,
+  now = new Date(),
+): { ok: true; ids: string[] } | { ok: false; errors: string[] } {
+  const venue = db.select().from(venues).where(eq(venues.id, input.venueId)).get();
+  if (!venue) return { ok: false, errors: ["This Venue no longer exists."] };
+  let starts: string[];
+  try {
+    starts = weeklySeries(input.startsAt, count);
+  } catch {
+    return { ok: false, errors: ["Choose 2 to 4 sessions."] };
+  }
+  const sessions = starts.map((startsAt) => ({ ...input, startsAt }));
+  const errors: string[] = [];
+  sessions.forEach((s, i) => {
+    for (const e of validateNewGroup(s, venue, now)) errors.push(i === 0 ? e : `Session ${i + 1}: ${e}`);
+  });
+  if (errors.length) return { ok: false, errors };
+  const ids = db.transaction((tx) => sessions.map((s) => insertGroupWithOrganizer(tx, s, organizerId, now)));
+  return { ok: true, ids };
 }
 
 /** Cancel: Organizer only. */
