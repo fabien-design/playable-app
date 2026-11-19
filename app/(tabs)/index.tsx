@@ -1,7 +1,7 @@
 import BottomSheet, { BottomSheetScrollView, BottomSheetView } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,16 +10,25 @@ import { usePlayerLocation } from "@/data/location";
 import { setLastMapCenter } from "@/data/mapCenter";
 import { EXAMPLE_SEARCHES, parseSearch, type ParsedSearch } from "@/data/search";
 import { useGroupViews } from "@/data/groups";
+import { useSponsors } from "@/data/give";
+import { usePremium } from "@/data/premium";
+import { useFeaturedFor, useSponsoredCard } from "@/data/sponsored";
 import { useUpcomingGroupsByVenue, useVenueViews, type VenueView } from "@/data/venues";
+import { applyAdvancedFilters, countActive, EMPTY_ADVANCED_FILTERS, type AdvancedFilters } from "@/domain/advancedFilters";
 import { getSport } from "@/domain/catalog";
+import { requiredNeeds } from "@/domain/confidence";
+import { composeResults } from "@/domain/sponsored";
 import type { LatLng } from "@/domain/distance";
 import { rankVenues, type RankedResult } from "@/domain/ranking";
 import { filtersToChips, hasAnyFilter, resolveOrigin, type SearchFilters } from "@/domain/search";
 import { inTab } from "@/domain/groups";
 import { groupButtonLabel } from "@/domain/venueText";
+import { AdvancedFilterSheet } from "@/ui/components/AdvancedFilterSheet";
 import { Chip } from "@/ui/components/Chip";
 import { Icon } from "@/ui/components/Icon";
 import { ResultRow } from "@/ui/components/ResultRow";
+import { ResultsList } from "@/ui/components/ResultsList";
+import { SponsoredCard } from "@/ui/components/SponsoredCard";
 import { SearchBar } from "@/ui/components/SearchBar";
 import { VenueCard } from "@/ui/components/VenueCard";
 import { VenuePin } from "@/ui/components/VenuePin";
@@ -87,6 +96,30 @@ export default function MapScreen() {
     const rankable = venues.map((v) => ({ ...v, groups: groupsByVenue.get(v.id) ?? [] }));
     return rankVenues(rankable, search.filters, { origin: originInfo.origin, needs: player?.needs ?? [], now: new Date() });
   }, [search, venues, groupsByVenue, originInfo.origin, player?.needs]);
+  const { isPremium } = usePremium();
+  const [advanced, setAdvanced] = useState<AdvancedFilters>(EMPTY_ADVANCED_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const sponsors = useSponsors();
+  const effectiveAdvanced = isPremium ? advanced : EMPTY_ADVANCED_FILTERS;
+  // Premium only; ranked order is kept, results that fail a filter are dropped.
+  const visibleResults = useMemo(() => {
+    const ok = new Set(
+      applyAdvancedFilters(
+        venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
+        effectiveAdvanced,
+        requiredNeeds(player?.needs ?? []),
+      ).map((v) => v.id),
+    );
+    return results.filter((r) => ok.has(r.venueId)).map((r) => ({ id: r.venueId, ...r }));
+  }, [results, venues, effectiveAdvanced, player?.needs]);
+  const featuredListing = useFeaturedFor(visibleResults.map((r) => r.id));
+  const featuredItem = featuredListing ? (visibleResults.find((r) => r.id === featuredListing.venueId) ?? null) : null;
+  const adCard = useSponsoredCard(search?.filters.sports[0] ?? null);
+  const adSponsor = adCard ? (sponsors.find((x) => x.id === adCard.sponsorId)?.name ?? null) : null;
+  const composed = useMemo(
+    () => composeResults(visibleResults, featuredItem, adCard && adSponsor ? { ...adCard, sponsorName: adSponsor } : null, isPremium),
+    [visibleResults, featuredItem, adCard, adSponsor, isPremium],
+  );
   const rankById = useMemo(() => new Map(results.map((r) => [r.venueId, r.rank])), [results]);
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
 
@@ -319,23 +352,53 @@ export default function MapScreen() {
       >
         <View style={styles.resultsHeader}>
           <Text style={styles.resultsTitle} accessibilityRole="header">
-            {results.length === 0 ? "No results" : `${results.length} ${results.length === 1 ? "result" : "results"}`}
+            {visibleResults.length === 0 ? "No results" : `${visibleResults.length} ${visibleResults.length === 1 ? "result" : "results"}`}
           </Text>
+          <Pressable onPress={() => setFiltersOpen(true)} accessibilityRole="button" accessibilityLabel={`Filters, ${countActive(effectiveAdvanced)} active`} style={styles.clearBtn}>
+            <Text style={styles.clearText}>{`Filters (${countActive(effectiveAdvanced)})`}</Text>
+          </Pressable>
           <Pressable onPress={clearSearch} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.clearBtn}>
             <Text style={styles.clearText}>Clear</Text>
           </Pressable>
         </View>
         <BottomSheetScrollView contentContainerStyle={styles.resultsList}>
-          {results.length === 0 ? (
+          {visibleResults.length === 0 ? (
             <Text style={styles.emptyText}>No Venue meets every requirement. Remove a filter above to see more.</Text>
           ) : (
-            results.map((r) => {
-              const v = venueById.get(r.venueId);
-              return v ? <ResultRow key={r.venueId} result={r} name={v.name} onPress={() => select(v)} /> : null;
-            })
+            <ResultsList
+              items={composed}
+              renderResult={(r, rank) => {
+                const v = venueById.get(r.venueId);
+                return v ? <ResultRow result={{ ...r, rank }} name={v.name} onPress={() => select(v)} /> : null;
+              }}
+              renderFeatured={(r) => {
+                const v = venueById.get(r.venueId);
+                return v ? <ResultRow result={r} name={v.name} onPress={() => select(v)} /> : null;
+              }}
+              renderAd={(c) => <SponsoredCard title={c.title} body={c.body} sponsorName={c.sponsorName} />}
+            />
           )}
         </BottomSheetScrollView>
       </BottomSheet>
+
+      <Modal visible={filtersOpen} transparent animationType="slide" onRequestClose={() => setFiltersOpen(false)}>
+        <View style={styles.modalBack}>
+          <View style={styles.modalSheet}>
+            <AdvancedFilterSheet
+              filters={advanced}
+              onChange={setAdvanced}
+              isPremium={isPremium}
+              onLockedPress={() => {
+                setFiltersOpen(false);
+                router.push("/premium");
+              }}
+            />
+            <Pressable onPress={() => setFiltersOpen(false)} accessibilityRole="button" accessibilityLabel="Done" style={styles.clearBtn}>
+              <Text style={styles.clearText}>Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       <BottomSheet
         ref={cardRef}
@@ -417,5 +480,7 @@ const styles = StyleSheet.create({
   clearBtn: { minHeight: minTouch, justifyContent: "center", paddingHorizontal: space.sm },
   clearText: { ...type.body, fontWeight: "600", color: colors.navy700 },
   resultsList: { paddingHorizontal: space.lg, paddingBottom: space.xxl },
+  modalBack: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.3)" },
+  modalSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingBottom: space.xxl },
   emptyText: { ...type.body, color: colors.inkMuted, paddingVertical: space.lg },
 });
