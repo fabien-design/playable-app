@@ -14,7 +14,8 @@ Build in this order. One branch and one PR per slice; `main` must run after each
 | 7 | Real Venues built by AI (ADR-0008, 0011) | `tg-slice7` → `tg-slice8` | done, PR #9 |
 | 8 | Supabase Venue catalog (ADR-0009) | `tg-slice8` | done, PR #9 |
 | 9 | AI reads any source (ADR-0010, 0012, 0014, 0015) | `tg-slice9` | in progress, see docs/HANDOFF.md |
-| 10 | Richer Corrections | | next |
-| 11 | Planning agent | | optional |
+| 10 | [Economy: Premium, Featured, Sponsored, Sponsor budgets (ADR-0016 to 0019)](10-economy.md) | `tg-slice10` | in progress |
+| 11 | Richer Corrections | | next |
+| 12 | Planning agent | | optional |
 
 If time is short: slice 5 can be cut, and in slice 6 the Give screen can be a single "Give $5" card.

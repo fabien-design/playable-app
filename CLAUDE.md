@@ -27,6 +27,8 @@ Install native-ish packages with `npx expo install <pkg>` (it picks versions mat
 
 - **Expo Go compatible only.** Don't add a library that needs custom native code (no MapLibre, no `@rnmapbox/maps`, no Firebase native modules). If something truly needs it, stop and ask.
 - **Never use a Google Maps Map ID** (`googleMapId`): it is billed. Style the Android map with the local JSON in `src/ui/mapStyle.ts` (`customMapStyle`), which is free.
+- **No payment SDK, no card field.** Premium is a demo switch (ADR-0016).
+- **Paid placement (Featured, Sponsored, Affiliate) is always labeled and never changes ranking or the Accessible badge** (ADR-0018).
 - **"Unverified" is never shown or filtered as accessible.** A Yes that no Player confirmed recently is shown as estimated. Any code path that could display or rank an Unverified pictogram as accessible is a bug.
 - **SUPABASE_SECRET_KEY never goes into the app**: no `EXPO_PUBLIC_` prefix, only scripts on the PC read it; the app only uses the publishable key.
 - **No secrets in git.** The Gemini key lives in `.env` (`EXPO_PUBLIC_GEMINI_API_KEY`). `.env` is git-ignored; `.env.example` is committed.

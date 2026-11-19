@@ -111,3 +111,25 @@ _Avoid_: Advertiser, partner (too vague)
 **Source**:
 Where a fact about a Venue comes from: a Player, a Correction, or a public page read by AI, always shown with the fact.
 _Avoid_: reference, citation
+
+### Economy
+
+**Premium**:
+A paid plan for Players ($34.99/year in the demo, no payment taken) that sells convenience: advanced filters, Booking help, group tools and no Sponsored cards. It never locks safety or accessibility information.
+_Avoid_: Pro, subscription plan, paid tier
+
+**Featured Venue**:
+A Venue a Sponsor paid to show in its own labeled slot above the ranked results; it never changes the ranking or grants the Accessible badge.
+_Avoid_: promoted, boosted, sponsored Venue
+
+**Sponsored card**:
+A labeled card from a Sponsor shown in Map results and in Groups for free Players; Premium hides it.
+_Avoid_: banner, advert, promo
+
+**Affiliate link**:
+A labeled link to gear for a sport on the Venue sheet, where Playable may earn a commission.
+_Avoid_: partner link, referral
+
+**Sponsor budget**:
+The money a Sponsor has set aside to fund Donations; each Donation takes $5 from it.
+_Avoid_: wallet, fund pool
