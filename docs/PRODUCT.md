@@ -28,6 +28,8 @@ The demo starts as Alex. Profile has a switch Alex ↔ Maya: the same search re-
 
 Bottom tabs: **Map · Groups · + · Give · Profile**. The center **+** opens Add from a source (ADR-0023). See `docs/design/` for the reference mockups.
 
+- Add from a source, Link tab: under the link field, a **Shared sources (N)** accordion lists the pages Playable already read (found by the team or shared by Players). Typing a link already in that list shows "This link was already shared: <name>. You can still read it again." Reading is never blocked.
+
 ### Map (home)
 
 - Full-screen native map, tilted camera with 3D buildings, centered on the Player's location or downtown Boston (fallback).

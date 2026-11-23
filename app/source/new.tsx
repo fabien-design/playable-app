@@ -10,10 +10,13 @@ import { htmlToText } from "@/ai/sourceText";
 import { geocodeVenue } from "@/data/geocode";
 import { saveExtractionToApp } from "@/data/ingest";
 import { getLastMapCenter } from "@/data/mapCenter";
+import { useSharedSources } from "@/data/sources";
 import { Button } from "@/ui/components/Button";
 import { ExtractionReview } from "@/ui/components/ExtractionReview";
 import { PinPicker } from "@/ui/components/PinPicker";
 import { SegmentedControl } from "@/ui/components/SegmentedControl";
+import { SharedLinkWarning } from "@/ui/components/SharedLinkWarning";
+import { SharedSourcesAccordion } from "@/ui/components/SharedSourcesAccordion";
 import { colors, minTouch, radius, space, type } from "@/ui/tokens";
 
 type Mode = "link" | "text" | "photo";
@@ -27,6 +30,7 @@ type Placement = { lat: number; lng: number; label: string } | null;
 type Result = { extraction: VenueExtraction; sourceUrl: string; sourceName: string };
 
 export default function AddFromSource() {
+  const shared = useSharedSources();
   const [mode, setMode] = useState<Mode>("link");
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
@@ -184,6 +188,8 @@ export default function AddFromSource() {
                 style={styles.input}
               />
               <Button label="Read link" onPress={readLink} disabled={url.trim().length === 0} />
+              <SharedLinkWarning url={url} sources={shared} />
+              <SharedSourcesAccordion sources={shared} />
             </>
           ) : mode === "text" ? (
             <>
