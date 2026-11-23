@@ -1,9 +1,10 @@
 // 30 fictional Venues at real Boston / Cambridge / Somerville / Brookline coordinates.
+import { defaultFee } from "@/domain/venueFee";
 import type { NewVenue } from "../schema";
 
 type V = Omit<NewVenue, "isDemo">;
 
-const v = (x: V): NewVenue => ({ ...x, isDemo: true });
+const v = (x: V): NewVenue => ({ ...x, fee: x.fee ?? defaultFee(x.accessType), isDemo: true });
 
 export const RIVERSIDE_ID = "venue_riverside";
 export const COMMUNITY_GYM_ID = "venue_community_gym";
@@ -109,6 +110,7 @@ export const DEMO_VENUES: NewVenue[] = [
     city: "Boston",
     neighborhood: "Back Bay",
     accessType: "booking",
+    fee: "paid",
     indoor: true,
     surfaceLabel: "Indoor pool",
     sportFact: { label: "Lanes", value: "8 × 25 yd" },

@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { PictogramKey } from "@/domain/catalog";
 import { confirmationText } from "@/domain/format";
-import { defaultFee } from "@/domain/venueFee";
 import { cardPictograms, venueSubtitle } from "@/domain/venueText";
 import type { VenueView } from "@/data/venues";
 
@@ -25,8 +24,7 @@ type Props = {
 /** The venue card shown in the Map's bottom sheet when a pin is tapped. */
 export function VenueCard({ venue, needs, groupLabel, onOpen, onDirections, onGroup }: Props) {
   const s = venue.summary;
-  // TODO(fee-data): use venue.fee
-  const subtitle = venueSubtitle({ ...venue, fee: defaultFee(venue.accessType) }, venue.distanceMi);
+  const subtitle = venueSubtitle(venue, venue.distanceMi);
   return (
     <View style={styles.wrap}>
       <Pressable

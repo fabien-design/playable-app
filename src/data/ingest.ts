@@ -6,6 +6,7 @@ import { db as appDb } from "@/db/client";
 import * as schema from "@/db/schema";
 import type { Illustration } from "@/db/schema";
 import { haversineMi } from "@/domain/distance";
+import { defaultFee } from "@/domain/venueFee";
 
 type SyncDb = BaseSQLiteDatabase<"sync", any, typeof schema>;
 
@@ -120,6 +121,7 @@ export function saveExtraction(
             city,
             neighborhood,
             accessType: v.accessType ?? "public",
+            fee: defaultFee(v.accessType ?? "public"),
             indoor: v.indoor ?? false,
             surfaceLabel: v.surfaceLabel ?? null,
             openingHours: v.openingHours ?? null,
