@@ -299,14 +299,6 @@ export default function MapScreen() {
           loading={loading}
         />
 
-        <Pressable
-          onPress={() => router.push("/source/new")}
-          accessibilityRole="button"
-          accessibilityLabel="Add a Venue from a source"
-          style={styles.addSource}
-        >
-          <Icon name="plus" size={24} color={colors.white} />
-        </Pressable>
 
         {focused && text.length === 0 ? (
           <View style={styles.examples}>
@@ -504,7 +496,6 @@ function VenueMarker({ venue, selected, rank, dimmed, onPress }: MarkerProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  addSource: { alignSelf: "flex-end", marginRight: space.lg, width: minTouch, height: minTouch, borderRadius: minTouch / 2, backgroundColor: colors.navy700, alignItems: "center", justifyContent: "center", ...shadow.card },
   top: { position: "absolute", left: 0, right: 0, top: 0, gap: space.sm },
   examples: { marginHorizontal: space.lg, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md, gap: 2, ...shadow.card },
   examplesTitle: { ...type.label, color: colors.inkMuted, marginBottom: space.xs },
