@@ -16,7 +16,8 @@ import { usePremium } from "@/data/premium";
 import { useFeaturedFor, useSponsoredCard } from "@/data/sponsored";
 import { useUpcomingGroupsByVenue, useVenueViews, type VenueView } from "@/data/venues";
 import { applyAdvancedFilters, countActive, EMPTY_ADVANCED_FILTERS, type AdvancedFilters } from "@/domain/advancedFilters";
-import { getSport } from "@/domain/catalog";
+import { getSport, type PictogramKey } from "@/domain/catalog";
+import { applyPictogramFilter, pictogramFilterCount } from "@/domain/pictogramFilters";
 import { requiredNeeds } from "@/domain/confidence";
 import { composeResults } from "@/domain/sponsored";
 import type { LatLng } from "@/domain/distance";
@@ -26,6 +27,7 @@ import { inTab } from "@/domain/groups";
 import { groupButtonLabel } from "@/domain/venueText";
 import { AdvancedFilterSheet } from "@/ui/components/AdvancedFilterSheet";
 import { Chip } from "@/ui/components/Chip";
+import { PictogramFilterGrid } from "@/ui/components/PictogramFilterGrid";
 import { Icon } from "@/ui/components/Icon";
 import { ResultRow } from "@/ui/components/ResultRow";
 import { ResultsList } from "@/ui/components/ResultsList";
@@ -100,19 +102,23 @@ export default function MapScreen() {
   const { isPremium } = usePremium();
   const [advanced, setAdvanced] = useState<AdvancedFilters>(EMPTY_ADVANCED_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [pictoKeys, setPictoKeys] = useState<PictogramKey[]>([]);
   const sponsors = useSponsors();
   const effectiveAdvanced = isPremium ? advanced : EMPTY_ADVANCED_FILTERS;
   // Premium only; ranked order is kept, results that fail a filter are dropped.
   const visibleResults = useMemo(() => {
     const ok = new Set(
-      applyAdvancedFilters(
-        venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
-        effectiveAdvanced,
-        requiredNeeds(player?.needs ?? []),
+      applyPictogramFilter(
+        applyAdvancedFilters(
+          venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
+          effectiveAdvanced,
+          requiredNeeds(player?.needs ?? []),
+        ),
+        pictoKeys,
       ).map((v) => v.id),
     );
     return results.filter((r) => ok.has(r.venueId)).map((r) => ({ id: r.venueId, ...r }));
-  }, [results, venues, effectiveAdvanced, player?.needs]);
+  }, [results, venues, effectiveAdvanced, pictoKeys, player?.needs]);
   const featuredListing = useFeaturedFor(visibleResults.map((r) => r.id));
   const featuredItem = featuredListing ? (visibleResults.find((r) => r.id === featuredListing.venueId) ?? null) : null;
   const adCard = useSponsoredCard(search?.filters.sports[0] ?? null);
@@ -121,22 +127,26 @@ export default function MapScreen() {
     () => composeResults(visibleResults, featuredItem, adCard && adSponsor ? { ...adCard, sponsorName: adSponsor } : null, isPremium),
     [visibleResults, featuredItem, adCard, adSponsor, isPremium],
   );
-  const rankById = useMemo(() => new Map(results.map((r) => [r.venueId, r.rank])), [results]);
+  const rankById = useMemo(() => new Map(visibleResults.map((r) => [r.venueId, r.rank])), [visibleResults]);
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
 
   // Premium advanced filters also narrow the map before any search.
   const advancedOk = useMemo(
     () =>
       new Set(
-        applyAdvancedFilters(
-          venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
-          effectiveAdvanced,
-          requiredNeeds(player?.needs ?? []),
+        applyPictogramFilter(
+          applyAdvancedFilters(
+            venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
+            effectiveAdvanced,
+            requiredNeeds(player?.needs ?? []),
+          ),
+          pictoKeys,
         ).map((v) => v.id),
       ),
-    [venues, effectiveAdvanced, player?.needs],
+    [venues, effectiveAdvanced, pictoKeys, player?.needs],
   );
   const shown = search ? venues : venues.filter((v) => passesQuick(v, quick) && advancedOk.has(v.id));
+  const filterCount = pictogramFilterCount(pictoKeys) + countActive(effectiveAdvanced);
   const selected = selectedId ? (venueById.get(selectedId) ?? null) : null;
   const venueGroups = useGroupViews(location.origin, player?.id ?? null, { venueId: selectedId ?? "" });
   const todayGroup = venueGroups.find((g) => inTab(g, "today", new Date())) ?? null;
@@ -303,12 +313,12 @@ export default function MapScreen() {
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
           <Chip
-            label={isPremium ? `Filters (${countActive(effectiveAdvanced)})` : "Filters"}
-            icon={isPremium ? "filter-variant" : "lock-outline"}
-            selected={isPremium && countActive(effectiveAdvanced) > 0}
+            label={`Filters (${filterCount})`}
+            icon="filter-variant"
+            selected={filterCount > 0}
             onPress={() => setFiltersOpen(true)}
             accessibilityLabel={
-              isPremium ? `Advanced filters, ${countActive(effectiveAdvanced)} active` : "Advanced filters, Premium. Opens filters."
+              `Filters, ${filterCount} active`
             }
           />
           {search
@@ -376,8 +386,8 @@ export default function MapScreen() {
           <Text style={styles.resultsTitle} accessibilityRole="header">
             {visibleResults.length === 0 ? "No results" : `${visibleResults.length} ${visibleResults.length === 1 ? "result" : "results"}`}
           </Text>
-          <Pressable onPress={() => setFiltersOpen(true)} accessibilityRole="button" accessibilityLabel={`Filters, ${countActive(effectiveAdvanced)} active`} style={styles.clearBtn}>
-            <Text style={styles.clearText}>{`Filters (${countActive(effectiveAdvanced)})`}</Text>
+          <Pressable onPress={() => setFiltersOpen(true)} accessibilityRole="button" accessibilityLabel={`Filters, ${filterCount} active`} style={styles.clearBtn}>
+            <Text style={styles.clearText}>{`Filters (${filterCount})`}</Text>
           </Pressable>
           <Pressable onPress={clearSearch} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.clearBtn}>
             <Text style={styles.clearText}>Clear</Text>
@@ -427,6 +437,15 @@ export default function MapScreen() {
       </BottomSheet>
 
       <FilterDrawer open={filtersOpen} onClose={() => setFiltersOpen(false)}>
+        <PictogramFilterGrid
+          value={pictoKeys}
+          onChange={setPictoKeys}
+          isPremium={isPremium}
+          onLockedPress={() => {
+            setFiltersOpen(false);
+            router.push("/premium");
+          }}
+        />
         <AdvancedFilterSheet
           filters={advanced}
           onChange={setAdvanced}
