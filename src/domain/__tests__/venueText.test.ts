@@ -15,13 +15,13 @@ describe("venue card text", () => {
 
   it('builds "Basketball · 2 hoops · Free · 0.4 mi"', () => {
     expect(
-      venueSubtitle({ sports: ["basketball"], sportFact: { label: "Hoops", value: "2 (full court)" }, accessType: "public" }, 0.37),
+      venueSubtitle({ sports: ["basketball"], sportFact: { label: "Hoops", value: "2 (full court)" }, accessType: "public", fee: "free" }, 0.37),
     ).toBe("Basketball · 2 hoops · Free · 0.4 mi");
-    expect(venueSubtitle({ sports: ["swimming"], sportFact: null, accessType: "booking" }, null)).toBe("Swimming · Booking");
+    expect(venueSubtitle({ sports: ["swimming"], sportFact: null, accessType: "booking", fee: "unknown" }, null)).toBe("Swimming · Booking");
   });
 
   it("labels the Access type", () => {
-    expect(accessPills("public")).toEqual(["Free", "Public"]);
+    expect(accessPills("public")).toEqual(["Public"]);
     expect(accessPills("booking")).toEqual(["Booking required"]);
     expect(accessPills("members")).toEqual(["Members only"]);
   });
