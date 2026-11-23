@@ -1,15 +1,17 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { eventPrefill, REPORT_REASONS, useEventViews, useGroupViews } from "@/data/groups";
 import { useActivePlayer } from "@/data/hooks";
 import { usePlayerLocation } from "@/data/location";
 import { useNow } from "@/data/venues";
+import { applyGroupFilters, EMPTY_GROUP_FILTER, sportOptions, type GroupFilter } from "@/domain/groupFilters";
 import { inTab, type GroupTab } from "@/domain/groups";
 import { Banner } from "@/ui/components/Banner";
 import { EventCard } from "@/ui/components/EventCard";
+import { GroupFilterBar } from "@/ui/components/GroupFilterBar";
 import { GroupCard } from "@/ui/components/GroupCard";
 import { ReportSheet } from "@/ui/components/ReportSheet";
 import { SegmentedControl } from "@/ui/components/SegmentedControl";
@@ -30,6 +32,7 @@ const EMPTY: Record<GroupTab, string> = {
 
 export default function GroupsScreen() {
   const [tab, setTab] = useState<GroupTab>("today");
+  const [filter, setFilter] = useState<GroupFilter>(EMPTY_GROUP_FILTER);
   const player = useActivePlayer();
   const location = usePlayerLocation();
   const now = useNow();
@@ -37,7 +40,9 @@ export default function GroupsScreen() {
   const allEvents = useEventViews(location.origin);
   const actions = useGroupActions(player?.id ?? null);
 
-  const shown = useMemo(() => allGroups.filter((g) => inTab(g, tab, now)), [allGroups, tab, now]);
+  const inCurrentTab = useMemo(() => allGroups.filter((g) => inTab(g, tab, now)), [allGroups, tab, now]);
+  const shown = useMemo(() => applyGroupFilters(inCurrentTab, filter), [inCurrentTab, filter]);
+  const sports = useMemo(() => sportOptions(allGroups), [allGroups]);
   const events = tab === "adaptive" ? allEvents.filter((e) => e.adaptive) : allEvents;
 
   return (
@@ -50,7 +55,22 @@ export default function GroupsScreen() {
 
         <SegmentedControl options={TABS} value={tab} onChange={setTab} />
 
-        {shown.length === 0 ? <Text style={styles.empty}>{EMPTY[tab]}</Text> : null}
+        <GroupFilterBar value={filter} onChange={setFilter} sports={sports} />
+
+        {inCurrentTab.length === 0 ? <Text style={styles.empty}>{EMPTY[tab]}</Text> : null}
+        {inCurrentTab.length > 0 && shown.length === 0 ? (
+          <View style={styles.noMatch}>
+            <Text style={styles.empty}>No Group matches these filters.</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear filters"
+              onPress={() => setFilter(EMPTY_GROUP_FILTER)}
+              style={styles.clear}
+            >
+              <Text style={styles.clearText}>Clear filters</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {shown.map((g) => (
           <GroupCard
             key={g.id}
@@ -105,5 +125,8 @@ const styles = StyleSheet.create({
   subtitle: { ...type.body, color: colors.inkMuted, marginTop: -space.sm },
   h2: { ...type.h2, color: colors.ink, marginTop: space.lg },
   empty: { ...type.body, color: colors.inkMuted, paddingVertical: space.lg, textAlign: "center" },
+  noMatch: { alignItems: "center" },
+  clear: { minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: space.md },
+  clearText: { ...type.body, fontWeight: "600", color: colors.navy700, textDecorationLine: "underline" },
   banner: { marginTop: space.lg },
 });
