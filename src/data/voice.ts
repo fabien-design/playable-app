@@ -36,7 +36,9 @@ export function useVoiceSearch() {
   const [error, setError] = useState<string | null>(null);
   const recording = useRef(false);
   const recorderRef = useRef(recorder);
-  recorderRef.current = recorder;
+  useEffect(() => {
+    recorderRef.current = recorder;
+  }, [recorder]);
 
   // Unmount while recording: discard everything, send nothing (ADR-0022).
   useEffect(() => {
