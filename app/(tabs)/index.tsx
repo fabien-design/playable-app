@@ -1,7 +1,8 @@
+import { FilterDrawer } from "@/ui/components/FilterDrawer";
 import BottomSheet, { BottomSheetScrollView, BottomSheetView } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -402,24 +403,6 @@ export default function MapScreen() {
         </BottomSheetScrollView>
       </BottomSheet>
 
-      <Modal visible={filtersOpen} transparent animationType="slide" onRequestClose={() => setFiltersOpen(false)}>
-        <View style={styles.modalBack}>
-          <View style={styles.modalSheet}>
-            <AdvancedFilterSheet
-              filters={advanced}
-              onChange={setAdvanced}
-              isPremium={isPremium}
-              onLockedPress={() => {
-                setFiltersOpen(false);
-                router.push("/premium");
-              }}
-            />
-            <Pressable onPress={() => setFiltersOpen(false)} accessibilityRole="button" accessibilityLabel="Done" style={styles.clearBtn}>
-              <Text style={styles.clearText}>Done</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
 
       <BottomSheet
         ref={cardRef}
@@ -442,6 +425,18 @@ export default function MapScreen() {
           ) : null}
         </BottomSheetView>
       </BottomSheet>
+
+      <FilterDrawer open={filtersOpen} onClose={() => setFiltersOpen(false)}>
+        <AdvancedFilterSheet
+          filters={advanced}
+          onChange={setAdvanced}
+          isPremium={isPremium}
+          onLockedPress={() => {
+            setFiltersOpen(false);
+            router.push("/premium");
+          }}
+        />
+      </FilterDrawer>
     </View>
   );
 }
@@ -501,7 +496,5 @@ const styles = StyleSheet.create({
   clearBtn: { minHeight: minTouch, justifyContent: "center", paddingHorizontal: space.sm },
   clearText: { ...type.body, fontWeight: "600", color: colors.navy700 },
   resultsList: { paddingHorizontal: space.lg, paddingBottom: space.xxl },
-  modalBack: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.3)" },
-  modalSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingBottom: space.xxl },
   emptyText: { ...type.body, color: colors.inkMuted, paddingVertical: space.lg },
 });
