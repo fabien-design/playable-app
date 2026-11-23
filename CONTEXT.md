@@ -19,8 +19,12 @@ The full page about one Venue: hours, surface, Accessibility pictograms and upco
 _Avoid_: Venue card, fiche, detail page
 
 **Access type**:
-The conditions for using a Venue: free and public, booking or fee required, or members only.
-_Avoid_: Price, availability
+The conditions for using a Venue: public, booking required, or members only. Whether it costs money is its Fee.
+_Avoid_: availability
+
+**Fee**:
+Whether using a Venue costs money: Free, Paid, or Fee not known. Not known is never shown or filtered as free. The Map filter for it is labeled Price. It is the Venue's price, unrelated to Premium.
+_Avoid_: Cost, Premium
 
 ### Accessibility
 
