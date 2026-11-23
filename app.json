@@ -37,6 +37,7 @@
         }
       ],
       "expo-sqlite",
+      ["expo-audio", { "microphonePermission": "Playable uses the microphone only when you tap the mic to speak your search." }],
       ["expo-image-picker", { "photosPermission": "Playable reads a photo you choose to extract Venue facts." }],
       [
         "expo-location",
