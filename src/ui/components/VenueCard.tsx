@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { PictogramKey } from "@/domain/catalog";
 import { confirmationText } from "@/domain/format";
+import { defaultFee } from "@/domain/venueFee";
 import { cardPictograms, venueSubtitle } from "@/domain/venueText";
 import type { VenueView } from "@/data/venues";
 
@@ -24,12 +25,14 @@ type Props = {
 /** The venue card shown in the Map's bottom sheet when a pin is tapped. */
 export function VenueCard({ venue, needs, groupLabel, onOpen, onDirections, onGroup }: Props) {
   const s = venue.summary;
+  // TODO(fee-data): use venue.fee
+  const subtitle = venueSubtitle({ ...venue, fee: defaultFee(venue.accessType) }, venue.distanceMi);
   return (
     <View style={styles.wrap}>
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${venue.name}. ${venueSubtitle(venue, venue.distanceMi)}. ${venue.open.label}`}
+        accessibilityLabel={`${venue.name}. ${subtitle}. ${venue.open.label}`}
         accessibilityHint="Opens the Venue sheet"
         style={styles.body}
       >
@@ -37,7 +40,7 @@ export function VenueCard({ venue, needs, groupLabel, onOpen, onDirections, onGr
           <Text style={styles.name}>{venue.name}</Text>
           {venue.open.open !== null ? <Pill label={venue.open.label} variant={venue.open.open ? "open" : "info"} /> : null}
         </View>
-        <Text style={styles.subtitle}>{venueSubtitle(venue, venue.distanceMi)}</Text>
+        <Text style={styles.subtitle}>{subtitle}</Text>
         <View style={styles.pictos}>
           {cardPictograms(needs).map((k) => (
             <Pictogram key={k} pictogram={k} state={s.pictograms[k].state} estimated={s.pictograms[k].estimated} size="sm" />
