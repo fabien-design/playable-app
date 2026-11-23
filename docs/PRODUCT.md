@@ -31,7 +31,7 @@ Bottom tabs: **Map · Groups · Give · Profile**. See `docs/design/` for the re
 ### Map (home)
 
 - Full-screen native map, tilted camera with 3D buildings, centered on the Player's location or downtown Boston (fallback).
-- Search bar on top: "Ask: lit court open after 8 pm…" with a magic-wand button. Submitting runs the AI search (see `docs/DATA.md`, "Search").
+- Search bar on top: "Ask: lit court open after 8 pm…" with a magic-wand button. Submitting runs the AI search (see `docs/DATA.md`, "Search"). When the bar is focused and empty, a hint reads "Tap the mic on your keyboard to speak": voice search is the keyboard's own dictation, and no audio is recorded or sent anywhere (ADR-0020).
 - Filter chips under the bar: sport (Basketball…), **Accessible**, **Lit**, **Open now**, plus the chips the AI extracted from the sentence. Tapping a chip removes it and re-ranks.
 - Pins: round, navy, with the sport icon. A small green wheelchair badge means the Player's required accessibility is Yes. The selected or top result pin is larger and orange.
 - **Venue card** (bottom sheet) on pin tap: name, "Open · till 10 PM" pill, "Basketball · 2 hoops · Free · 0.4 mi", 6 mini-pictograms (the Player's profile items first, else the most important ones), "Confirmed 3 days ago by 4 players".
@@ -49,6 +49,7 @@ Bottom tabs: **Map · Groups · Give · Profile**. See `docs/design/` for the re
 - Facts row: **Hours**, **Surface**, and a sport-specific fact (Hoops for basketball, Courts for tennis…).
 - **Accessibility** grid: the 12 pictograms with a 4-state legend (Yes, Partial, No, Unverified). Each pictogram shows its state with a corner icon (✓, half circle, ✕, ?). Unverified is drawn grey and dashed. Tapping a pictogram shows its description, sources and last confirmation.
 - Confidence bar: 5 segments plus "Confirmed 3 days ago by 4 players".
+- **Read aloud** button (icon and text; it becomes "Stop reading" while speaking): says the Venue name and its accessibility summary with the device voice (`expo-speech`). A verified Yes is said "yes", an estimated Yes "yes, estimated, not confirmed recently", Unverified "not verified"; it also says how recently a Player confirmed it. Leaving the screen stops it (ADR-0020).
 - **Gear for <sport>** card, labeled "Affiliate link: Playable may earn a commission" (fictional).
 - **Booking help** (Premium) on Venues with booking or a fee.
 - Upcoming Groups at this Venue, and Events found online for this Venue.
@@ -65,6 +66,7 @@ Modal with three reasons: **Wrong hours**, **Wrong accessibility info** (pick th
 ### Groups
 
 - Title "Groups · Play with people near you". Segmented control: **Today · This week · Adaptive**.
+- **Filters**, free for every Player (ADR-0017, ADR-0020): sport (All plus the sports present), distance (Any, 1, 3, 5, 10 mi) and an **Adaptive only** toggle. An empty result shows a text and a **Clear filters** action. Saved filters and an alert for a new matching Group are Premium, "after the demo".
 - Group cards: title, Venue and distance, day and time, avatars + "7/10 going", tags (Beginners welcome, Open to all, Level 2), button **Join**, **Waitlist** (when full) or **Going ✓** / **Leave**.
 - **Events found online** section: same card shape, tagged "Found online by AI · 2 days ago", source name, button **Open source** and secondary **Make it a group**.
 - Footer banner: "Public venues only · report any behavior · code of conduct".
