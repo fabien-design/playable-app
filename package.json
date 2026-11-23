@@ -66,7 +66,8 @@
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/.expo/"
+      "/.expo/",
+      "/.graph/"
     ],
     "globalSetup": "<rootDir>/jest.globalSetup.js"
   }
