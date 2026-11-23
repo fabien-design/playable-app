@@ -123,7 +123,19 @@ export default function MapScreen() {
   const rankById = useMemo(() => new Map(results.map((r) => [r.venueId, r.rank])), [results]);
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
 
-  const shown = search ? venues : venues.filter((v) => passesQuick(v, quick));
+  // Premium advanced filters also narrow the map before any search.
+  const advancedOk = useMemo(
+    () =>
+      new Set(
+        applyAdvancedFilters(
+          venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
+          effectiveAdvanced,
+          requiredNeeds(player?.needs ?? []),
+        ).map((v) => v.id),
+      ),
+    [venues, effectiveAdvanced, player?.needs],
+  );
+  const shown = search ? venues : venues.filter((v) => passesQuick(v, quick) && advancedOk.has(v.id));
   const selected = selectedId ? (venueById.get(selectedId) ?? null) : null;
   const venueGroups = useGroupViews(location.origin, player?.id ?? null, { venueId: selectedId ?? "" });
   const todayGroup = venueGroups.find((g) => inTab(g, "today", new Date())) ?? null;
@@ -289,6 +301,15 @@ export default function MapScreen() {
         ) : null}
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+          <Chip
+            label={isPremium ? `Filters (${countActive(effectiveAdvanced)})` : "Filters"}
+            icon={isPremium ? "filter-variant" : "lock-outline"}
+            selected={isPremium && countActive(effectiveAdvanced) > 0}
+            onPress={() => setFiltersOpen(true)}
+            accessibilityLabel={
+              isPremium ? `Advanced filters, ${countActive(effectiveAdvanced)} active` : "Advanced filters, Premium. Opens filters."
+            }
+          />
           {search
             ? chips.map((c) => (
                 <Chip

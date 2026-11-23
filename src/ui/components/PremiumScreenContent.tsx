@@ -10,11 +10,11 @@ import { Icon } from "./Icon";
 type Props = { isPremium: boolean; onStart: () => void; onEnd: () => void };
 
 const FEATURES = [
-  { label: "No ads", icon: "advertisements-off" },
-  { label: "Advanced filters", icon: "filter-variant" },
-  { label: "Booking help", icon: "calendar-check-outline" },
-  { label: "Group tools", icon: "account-group-outline" },
-  { label: "Alerts (after the demo)", icon: "bell-outline" },
+  { label: "No ads", icon: "advertisements-off", where: "Map search: no Sponsored card in your results" },
+  { label: "Advanced filters", icon: "filter-variant", where: "Map: tap the Filters chip at the top" },
+  { label: "Booking help", icon: "calendar-check-outline", where: "Venue sheet of a Venue that needs booking" },
+  { label: "Group tools", icon: "account-group-outline", where: "Groups: Start a group, then Repeat weekly and Share invite" },
+  { label: "Alerts (after the demo)", icon: "bell-outline", where: "Not in this demo" },
 ];
 
 export function PremiumScreenContent({ isPremium, onStart, onEnd }: Props) {
@@ -26,7 +26,10 @@ export function PremiumScreenContent({ isPremium, onStart, onEnd }: Props) {
         {FEATURES.map((f) => (
           <View key={f.label} style={styles.row}>
             <Icon name={f.icon} size={22} color={colors.navy700} />
-            <Text style={styles.body}>{f.label}</Text>
+            <View style={styles.text}>
+              <Text style={styles.body}>{f.label}</Text>
+              <Text style={styles.small}>{f.where}</Text>
+            </View>
           </View>
         ))}
       </Card>
@@ -59,5 +62,6 @@ const styles = StyleSheet.create({
   h2: { ...type.h2, color: colors.ink },
   body: { ...type.body, color: colors.ink, flexShrink: 1 },
   small: { ...type.small, color: colors.inkMuted },
+  text: { flexShrink: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 44 },
 });
