@@ -13,6 +13,7 @@ import { useAffiliateOffer, useFeaturedFor } from "@/data/sponsored";
 import { useNow, useVenueView } from "@/data/venues";
 import { getSport, isSportKey, PICTOGRAM_KEYS, type PictogramKey } from "@/domain/catalog";
 import { hoursToday } from "@/domain/hours";
+import { venueSpeechText } from "@/domain/speech";
 import { latestOutdated, outdatedLabel } from "@/domain/corrections";
 import { accessPills, HOURS_DOUBT_TEXT, hoursMayBeWrong } from "@/domain/venueText";
 import { AffiliateCard } from "@/ui/components/AffiliateCard";
@@ -24,6 +25,7 @@ import { GroupCard } from "@/ui/components/GroupCard";
 import { Icon } from "@/ui/components/Icon";
 import { Pictogram } from "@/ui/components/Pictogram";
 import { PictogramDetailSheet } from "@/ui/components/PictogramDetailSheet";
+import { ReadAloudButton } from "@/ui/components/ReadAloudButton";
 import { ReportSheet } from "@/ui/components/ReportSheet";
 import { Pill } from "@/ui/components/Pill";
 import { StateLegend } from "@/ui/components/StateLegend";
@@ -114,6 +116,9 @@ export default function VenueSheetScreen() {
             </Text>
             <StateLegend />
           </View>
+          <ReadAloudButton
+            text={venueSpeechText({ name: venue.name, pictograms: s.pictograms, lastConfirmedDaysAgo: s.lastConfirmedDaysAgo })}
+          />
 
           <View style={styles.grid}>
             {PICTOGRAM_KEYS.map((k) => (
