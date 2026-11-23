@@ -3,6 +3,7 @@ import BottomSheet, { BottomSheetScrollView, BottomSheetView } from "@gorhom/bot
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { PlacePin } from "@/ui/components/PlacePin";
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -264,6 +265,16 @@ export default function MapScreen() {
         toolbarEnabled={false}
         mapPadding={{ top: insets.top + 120, right: 0, bottom: 0, left: 0 }}
       >
+        {homeLat !== null && homeLng !== null ? (
+          <Marker coordinate={{ latitude: homeLat, longitude: homeLng }} tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }} zIndex={0} accessibilityLabel="Your Home">
+            <PlacePin kind="home" />
+          </Marker>
+        ) : null}
+        {workLat !== null && workLng !== null ? (
+          <Marker coordinate={{ latitude: workLat, longitude: workLng }} tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }} zIndex={0} accessibilityLabel="Your Work">
+            <PlacePin kind="work" />
+          </Marker>
+        ) : null}
         {shown.map((v) => {
           const rank = rankById.get(v.id);
           const dimmed = search !== null && rank === undefined;
