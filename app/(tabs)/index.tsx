@@ -12,6 +12,7 @@ import { setLastMapCenter } from "@/data/mapCenter";
 import { EXAMPLE_SEARCHES, parseSearch, type ParsedSearch } from "@/data/search";
 import { useGroupViews } from "@/data/groups";
 import { useSponsors } from "@/data/give";
+import { useVoiceSearch } from "@/data/voice";
 import { usePremium } from "@/data/premium";
 import { useFeaturedFor, useSponsoredCard } from "@/data/sponsored";
 import { useUpcomingGroupsByVenue, useVenueViews, type VenueView } from "@/data/venues";
@@ -74,6 +75,7 @@ export default function MapScreen() {
 
   const [mapCenter, setMapCenter] = useState<LatLng>(location.origin);
   const [text, setText] = useState("");
+  const voice = useVoiceSearch();
   const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState<Search | null>(null);
@@ -272,6 +274,19 @@ export default function MapScreen() {
       {/* Search bar and chips float over the map. */}
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
         <SearchBar
+          voiceState={voice.state}
+          voiceError={voice.error}
+          onMicPress={async () => {
+            if (voice.state === "recording") {
+              const s = await voice.stop();
+              if (s) {
+                setText(s);
+                runSearch(s);
+              }
+            } else if (voice.state !== "transcribing") {
+              await voice.start();
+            }
+          }}
           value={text}
           onChangeText={(t) => {
             setText(t);

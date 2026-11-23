@@ -21,6 +21,9 @@ type Props = {
   onFocus?: () => void;
   onBlur?: () => void;
   loading?: boolean;
+  voiceState?: "idle" | "recording" | "transcribing" | "error";
+  voiceError?: string | null;
+  onMicPress?: () => void;
 };
 
 /** "Ask: lit court open after 8 pm…" with the magic-wand submit button. */
@@ -32,9 +35,16 @@ export function SearchBar({
   onFocus,
   onBlur,
   loading = false,
+  voiceState = "idle",
+  voiceError = null,
+  onMicPress,
 }: Props) {
   const [focused, setFocused] = useState(false);
-  const showHint = focused && value.length === 0;
+  const showHint =
+    focused && value.length === 0 && !!onMicPress && voiceState === "idle";
+  const showMic = !!onMicPress && value.length === 0 && !loading;
+  const recording = voiceState === "recording";
+  const transcribing = voiceState === "transcribing";
   return (
     <View>
       <View style={styles.bar}>
@@ -71,30 +81,69 @@ export function SearchBar({
             <Icon name="close-circle" size={20} color={colors.unverified} />
           </Pressable>
         ) : null}
-        <Pressable
-          onPress={onSubmit}
-          disabled={loading || value.trim().length === 0}
-          accessibilityRole="button"
-          accessibilityLabel="Search"
-          accessibilityState={{
-            busy: loading,
-            disabled: loading || value.trim().length === 0,
-          }}
-          style={styles.wand}
-        >
-          {loading ? (
-            <ActivityIndicator color={colors.white} />
-          ) : (
-            <Icon name="magic-staff" size={18} color={colors.white} />
-          )}
-        </Pressable>
+        {showMic ? (
+          <Pressable
+            onPress={onMicPress}
+            disabled={transcribing}
+            accessibilityRole="button"
+            accessibilityLabel={
+              recording ? "Stop and search" : "Speak your search"
+            }
+            accessibilityState={{ busy: transcribing, disabled: transcribing }}
+            style={styles.wand}
+          >
+            {transcribing ? (
+              <ActivityIndicator color={colors.white} />
+            ) : (
+              <Icon
+                name={recording ? "stop" : "microphone"}
+                size={18}
+                color={colors.white}
+              />
+            )}
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={onSubmit}
+            disabled={loading || value.trim().length === 0}
+            accessibilityRole="button"
+            accessibilityLabel="Search"
+            accessibilityState={{
+              busy: loading,
+              disabled: loading || value.trim().length === 0,
+            }}
+            style={styles.wand}
+          >
+            {loading ? (
+              <ActivityIndicator color={colors.white} />
+            ) : (
+              <Icon name="magic-staff" size={18} color={colors.white} />
+            )}
+          </Pressable>
+        )}
       </View>
+      {showMic && recording ? (
+        <View style={styles.hint}>
+          <Icon name="microphone" size={14} color={colors.inkMuted} />
+          <Text style={styles.hintText}>Listening…</Text>
+        </View>
+      ) : null}
+      {showMic && transcribing ? (
+        <View style={styles.hint}>
+          <Icon name="text-recognition" size={14} color={colors.inkMuted} />
+          <Text style={styles.hintText}>Transcribing…</Text>
+        </View>
+      ) : null}
+      {showMic && voiceState === "error" && voiceError ? (
+        <View style={styles.hint}>
+          <Icon name="alert-circle-outline" size={14} color={colors.inkMuted} />
+          <Text style={styles.hintText}>{voiceError}</Text>
+        </View>
+      ) : null}
       {showHint ? (
         <View style={styles.hint}>
           <Icon name="microphone" size={14} color={colors.inkMuted} />
-          <Text style={styles.hintText}>
-            Tap the mic on your keyboard to speak
-          </Text>
+          <Text style={styles.hintText}>Tap the mic to speak</Text>
         </View>
       ) : null}
     </View>
