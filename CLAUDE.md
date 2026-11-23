@@ -32,7 +32,7 @@ Install native-ish packages with `npx expo install <pkg>` (it picks versions mat
 - **"Unverified" is never shown or filtered as accessible.** A Yes that no Player confirmed recently is shown as estimated. Any code path that could display or rank an Unverified pictogram as accessible is a bug.
 - **SUPABASE_SECRET_KEY never goes into the app**: no `EXPO_PUBLIC_` prefix, only scripts on the PC read it; the app only uses the publishable key.
 - **No secrets in git.** The Gemini key lives in `.env` (`EXPO_PUBLIC_GEMINI_API_KEY`). `.env` is git-ignored; `.env.example` is committed.
-- **Never send personal data to the AI.** Only the search sentence.
+- **Never send personal data to the AI.** Only the search sentence, and the voice recording when the Player taps the mic, for transcription only, never stored (ADR-0022).
 - **US conventions in the UI**: English only, miles, 12-hour clock ("6:00 PM"), dates and "today" computed in `America/New_York`, whatever the phone's timezone.
 - **Accessibility of the app itself**: every pictogram and state has an icon **and** a text label (never color alone); every touchable has an `accessibilityLabel`; touch targets ≥ 44 pt; support Dynamic Type (no fixed heights on text containers).
 - **Demo data**: Players, Groups, charities and Sponsors are fictional; the 14 real Venues (ADR-0008) have demo-generated accessibility statuses, and 30 fictional Venues whose names end with "(demo)" are kept so every Pictogram state and Verified results can be shown. Never invent real organizations as partners.

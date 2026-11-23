@@ -31,7 +31,7 @@ Bottom tabs: **Map · Groups · Give · Profile**. See `docs/design/` for the re
 ### Map (home)
 
 - Full-screen native map, tilted camera with 3D buildings, centered on the Player's location or downtown Boston (fallback).
-- Search bar on top: "Ask: lit court open after 8 pm…" with a magic-wand button. Submitting runs the AI search (see `docs/DATA.md`, "Search"). When the bar is focused and empty, a hint reads "Tap the mic on your keyboard to speak": voice search is the keyboard's own dictation, and no audio is recorded or sent anywhere (ADR-0020).
+- Search bar on top: "Ask: lit court open after 8 pm…" with a magic-wand button. Submitting runs the AI search (see `docs/DATA.md`, "Search"). When the field is empty, a mic button replaces the wand: tap to start recording ("Listening…"), tap again to stop. The recording is sent to Gemini for transcription only, then deleted; the transcript fills the field and runs the search (ADR-0022).
 - **Filters** button: opens a drawer you slide down to close. On top, the 12 Accessibility pictograms can be chosen as filters, free for every Player (ADR-0021). A Venue passes only if every chosen pictogram is a Player-confirmed Yes (same rule as the Accessible badge); an estimated Yes or Unverified never passes. Below, the Premium advanced filters (ADR-0017). **Save filters** is Premium, "after the demo".
 - Filter chips under the bar: sport (Basketball…), **Accessible**, **Lit**, **Open now**, plus the chips the AI extracted from the sentence. Tapping a chip removes it and re-ranks.
 - Pins: round, navy, with the sport icon. A small green wheelchair badge means the Player's required accessibility is Yes. The selected or top result pin is larger and orange.
