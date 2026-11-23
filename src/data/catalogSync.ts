@@ -7,11 +7,17 @@ import { db as appDb } from "@/db/client";
 import * as schema from "@/db/schema";
 import type { AccessType, Illustration } from "@/db/schema";
 import type { SportKey } from "@/domain/catalog";
+import { defaultFee, type VenueFee } from "@/domain/venueFee";
 import { factToObservation, type SeedFact } from "@/db/seed/observations";
 
 import { fetchCatalogFromSupabase, getSupabase } from "./supabase";
 
 type SyncDb = BaseSQLiteDatabase<"sync", any, typeof schema>;
+
+const FEES: readonly string[] = ["free", "paid", "unknown"];
+function feeOf(raw: string | null | undefined, access: AccessType): VenueFee {
+  return raw && FEES.includes(raw) ? (raw as VenueFee) : defaultFee(access);
+}
 
 export type RemoteVenue = {
   id: string;
@@ -21,6 +27,7 @@ export type RemoteVenue = {
   lng: number;
   sports?: string[] | null;
   access_type?: string | null;
+  fee?: string | null;
   indoor?: boolean | null;
   opening_hours?: string | null;
   not_seen_since?: string | null;
@@ -96,6 +103,7 @@ export async function syncCatalog(
               lng: v.lng,
               sports,
               accessType: (v.access_type ?? "public") as AccessType,
+              fee: feeOf(v.fee, (v.access_type ?? "public") as AccessType),
               indoor: v.indoor ?? false,
               openingHours: v.opening_hours ?? null,
             })
@@ -113,6 +121,7 @@ export async function syncCatalog(
               city,
               neighborhood,
               accessType: (v.access_type ?? "public") as AccessType,
+              fee: feeOf(v.fee, (v.access_type ?? "public") as AccessType),
               indoor: v.indoor ?? false,
               openingHours: v.opening_hours ?? null,
               illustration: illustrationFor(sports[0]),

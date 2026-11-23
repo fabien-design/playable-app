@@ -16,7 +16,8 @@ import { buildGroups } from "./groups";
 import { buildObservations } from "./observations";
 import { BACKGROUND_PLAYERS, PERSONAS } from "./players";
 import type { SportKey } from "@/domain/catalog";
-import type { AccessType, Illustration } from "../schema";
+import { defaultFee } from "@/domain/venueFee";
+import type { AccessType, Illustration, VenueFee } from "../schema";
 import realFile from "./ai/venues.json";
 
 const ILLUSTRATION: Record<string, Illustration> = {
@@ -42,7 +43,7 @@ function cityOf(address?: string | null) {
 }
 
 const REAL_VENUES: NewVenue[] = realFile.venues.map((r, i) => {
-  const x = r as typeof r & { accessType?: AccessType; indoor?: boolean; surfaceLabel?: string; openingHours?: string };
+  const x = r as typeof r & { accessType?: AccessType; fee?: VenueFee; indoor?: boolean; surfaceLabel?: string; openingHours?: string };
   const sports = r.sports as SportKey[];
   const first = sports[0];
   const city = cityOf(r.address);
@@ -57,6 +58,7 @@ const REAL_VENUES: NewVenue[] = realFile.venues.map((r, i) => {
     city,
     neighborhood: city,
     accessType: x.accessType ?? "public",
+    fee: x.fee ?? defaultFee(x.accessType ?? "public"),
     indoor: x.indoor ?? isCenter,
     surfaceLabel: x.surfaceLabel ?? (first === "swimming" ? "Pool" : isCenter ? "Wood" : null),
     sportFact: null,

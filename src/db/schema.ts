@@ -6,9 +6,10 @@ import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-or
 import type { FieldKey, ObservationValue, PictogramKey, SportKey } from "@/domain/catalog";
 import type { ObservationSource } from "@/domain/confidence";
 import type { GroupLevel, MemberStatus } from "@/domain/groups";
+import type { VenueFee } from "@/domain/venueFee";
 import type { AccessType } from "@/domain/venueText";
 
-export type { AccessType };
+export type { AccessType, VenueFee };
 export type Illustration = "basketball_court" | "tennis_court" | "field" | "track" | "pool" | "gym";
 export type { ObservationSource };
 export type CorrectionKind = "hours" | "accessibility" | "outdated";
@@ -42,6 +43,7 @@ export const venues = sqliteTable("venues", {
   city: text("city").notNull(),
   neighborhood: text("neighborhood").notNull(),
   accessType: text("access_type").$type<AccessType>().notNull(),
+  fee: text("fee").$type<VenueFee>().notNull().default("unknown"),
   indoor: bool("indoor").notNull().default(false),
   surfaceLabel: text("surface_label"),
   sportFact: text("sport_fact", { mode: "json" }).$type<SportFact>(),
