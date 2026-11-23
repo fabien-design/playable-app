@@ -28,6 +28,8 @@ import { inTab } from "@/domain/groups";
 import { groupButtonLabel } from "@/domain/venueText";
 import { AdvancedFilterSheet } from "@/ui/components/AdvancedFilterSheet";
 import { Chip } from "@/ui/components/Chip";
+import { applyPriceFilter, priceFilterCount, type PriceFilter } from "@/domain/venueFee";
+import { PriceFilterRow } from "@/ui/components/PriceFilterRow";
 import { PictogramFilterGrid } from "@/ui/components/PictogramFilterGrid";
 import { Icon } from "@/ui/components/Icon";
 import { ResultRow } from "@/ui/components/ResultRow";
@@ -105,22 +107,26 @@ export default function MapScreen() {
   const [advanced, setAdvanced] = useState<AdvancedFilters>(EMPTY_ADVANCED_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pictoKeys, setPictoKeys] = useState<PictogramKey[]>([]);
+  const [price, setPrice] = useState<PriceFilter>("any");
   const sponsors = useSponsors();
   const effectiveAdvanced = isPremium ? advanced : EMPTY_ADVANCED_FILTERS;
   // Premium only; ranked order is kept, results that fail a filter are dropped.
   const visibleResults = useMemo(() => {
     const ok = new Set(
-      applyPictogramFilter(
-        applyAdvancedFilters(
-          venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
-          effectiveAdvanced,
-          requiredNeeds(player?.needs ?? []),
+      applyPriceFilter(
+        applyPictogramFilter(
+          applyAdvancedFilters(
+            venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
+            effectiveAdvanced,
+            requiredNeeds(player?.needs ?? []),
+          ),
+          pictoKeys,
         ),
-        pictoKeys,
+        price,
       ).map((v) => v.id),
     );
     return results.filter((r) => ok.has(r.venueId)).map((r) => ({ id: r.venueId, ...r }));
-  }, [results, venues, effectiveAdvanced, pictoKeys, player?.needs]);
+  }, [results, venues, effectiveAdvanced, pictoKeys, price, player?.needs]);
   const featuredListing = useFeaturedFor(visibleResults.map((r) => r.id));
   const featuredItem = featuredListing ? (visibleResults.find((r) => r.id === featuredListing.venueId) ?? null) : null;
   const adCard = useSponsoredCard(search?.filters.sports[0] ?? null);
@@ -136,19 +142,22 @@ export default function MapScreen() {
   const advancedOk = useMemo(
     () =>
       new Set(
-        applyPictogramFilter(
-          applyAdvancedFilters(
-            venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
-            effectiveAdvanced,
-            requiredNeeds(player?.needs ?? []),
+        applyPriceFilter(
+          applyPictogramFilter(
+            applyAdvancedFilters(
+              venues.map((v) => ({ ...v, pictograms: v.summary.pictograms })),
+              effectiveAdvanced,
+              requiredNeeds(player?.needs ?? []),
+            ),
+            pictoKeys,
           ),
-          pictoKeys,
+          price,
         ).map((v) => v.id),
       ),
-    [venues, effectiveAdvanced, pictoKeys, player?.needs],
+    [venues, effectiveAdvanced, pictoKeys, price, player?.needs],
   );
   const shown = search ? venues : venues.filter((v) => passesQuick(v, quick) && advancedOk.has(v.id));
-  const filterCount = pictogramFilterCount(pictoKeys) + countActive(effectiveAdvanced);
+  const filterCount = pictogramFilterCount(pictoKeys) + priceFilterCount(price) + countActive(effectiveAdvanced);
   const selected = selectedId ? (venueById.get(selectedId) ?? null) : null;
   const venueGroups = useGroupViews(location.origin, player?.id ?? null, { venueId: selectedId ?? "" });
   const todayGroup = venueGroups.find((g) => inTab(g, "today", new Date())) ?? null;
@@ -453,6 +462,7 @@ export default function MapScreen() {
             router.push("/premium");
           }}
         />
+        <PriceFilterRow value={price} onChange={setPrice} />
         <AdvancedFilterSheet
           filters={advanced}
           onChange={setAdvanced}
@@ -477,7 +487,7 @@ function VenueMarker({ venue, selected, rank, dimmed, onPress }: MarkerProps) {
     return () => clearTimeout(t);
   }, []);
   const sport = venue.sports[0];
-  const label = [venue.name, getSport(sport).label, rank ? `result ${rank}` : null, dimmed ? "not a match" : null, venue.accessible ? "accessible for you" : null]
+  const label = [venue.name, getSport(sport).label, rank ? `result ${rank}` : null, dimmed ? "not a match" : null, venue.accessible ? "accessible for you" : null, venue.fee === "paid" ? "paid" : null]
     .filter(Boolean)
     .join(", ");
   return (
@@ -489,7 +499,7 @@ function VenueMarker({ venue, selected, rank, dimmed, onPress }: MarkerProps) {
       zIndex={selected ? 100 : rank ? 50 - rank : dimmed ? 0 : 1}
       accessibilityLabel={label}
     >
-      <VenuePin sport={sport} accessible={venue.accessible} selected={selected} rank={rank} dimmed={dimmed} />
+      <VenuePin sport={sport} accessible={venue.accessible} selected={selected} rank={rank} dimmed={dimmed} paid={venue.fee === "paid"} />
     </Marker>
   );
 }

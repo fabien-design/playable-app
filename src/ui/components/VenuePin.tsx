@@ -15,10 +15,12 @@ type Props = {
   rank?: number;
   /** Not in the search results. */
   dimmed?: boolean;
+  /** The Venue charges a fee: small "$" badge at the opposite corner from the accessible badge. */
+  paid?: boolean;
 };
 
 /** The map marker's look (40 pt navy circle with a white sport icon and ring; 56 pt orange when selected). */
-export function VenuePin({ sport, accessible = false, selected = false, rank, dimmed = false }: Props) {
+export function VenuePin({ sport, accessible = false, selected = false, rank, dimmed = false, paid = false }: Props) {
   const big = selected || rank === 1;
   const size = big ? 56 : 40;
   return (
@@ -43,6 +45,11 @@ export function VenuePin({ sport, accessible = false, selected = false, rank, di
           <Icon name="wheelchair-accessibility" size={12} color={colors.yes} />
         </View>
       ) : null}
+      {paid && !dimmed ? (
+        <View style={styles.paidBadge}>
+          <Text style={styles.paidText} maxFontSizeMultiplier={1.2}>$</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -62,6 +69,20 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   rank: { color: colors.white, fontWeight: "800" },
+  paidBadge: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.white,
+    borderWidth: 1.5,
+    borderColor: colors.navy700,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  paidText: { color: colors.navy700, fontWeight: "800", fontSize: 12 },
   badge: {
     position: "absolute",
     top: 0,
