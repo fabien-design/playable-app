@@ -15,6 +15,7 @@ import { getSport, isSportKey, PICTOGRAM_KEYS, type PictogramKey } from "@/domai
 import { hoursToday } from "@/domain/hours";
 import { venueSpeechText } from "@/domain/speech";
 import { latestOutdated, outdatedLabel } from "@/domain/corrections";
+import { feeIcon, feeLabel } from "@/domain/venueFee";
 import { accessPills, HOURS_DOUBT_TEXT, hoursMayBeWrong } from "@/domain/venueText";
 import { AffiliateCard } from "@/ui/components/AffiliateCard";
 import { BookingHelp } from "@/ui/components/BookingHelp";
@@ -101,6 +102,7 @@ export default function VenueSheetScreen() {
             {accessPills(venue.accessType).map((label) => (
               <Pill key={label} label={label} />
             ))}
+            <Pill label={feeLabel(venue.fee)} icon={feeIcon(venue.fee)} />
             {venue.open.open !== null ? <Pill label={venue.open.label} variant={venue.open.open ? "open" : "info"} /> : null}
           </View>
 
