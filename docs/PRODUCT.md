@@ -26,16 +26,16 @@ The demo starts as Alex. Profile has a switch Alex ↔ Maya: the same search re-
 
 ## Screens
 
-Bottom tabs: **Map · Groups · Give · Profile**. See `docs/design/` for the reference mockups.
+Bottom tabs: **Map · Groups · + · Give · Profile**. The center **+** opens Add from a source (ADR-0023). See `docs/design/` for the reference mockups.
 
 ### Map (home)
 
 - Full-screen native map, tilted camera with 3D buildings, centered on the Player's location or downtown Boston (fallback).
 - Search bar on top: "Ask: lit court open after 8 pm…" with a magic-wand button. Submitting runs the AI search (see `docs/DATA.md`, "Search"). When the field is empty, a mic button replaces the wand: tap to start recording ("Listening…"), tap again to stop. The recording is sent to Gemini for transcription only, then deleted; the transcript fills the field and runs the search (ADR-0022).
-- **Filters** button: opens a drawer you slide down to close. On top, the 12 Accessibility pictograms can be chosen as filters, free for every Player (ADR-0021). A Venue passes only if every chosen pictogram is a Player-confirmed Yes (same rule as the Accessible badge); an estimated Yes or Unverified never passes. Below, the Premium advanced filters (ADR-0017). **Save filters** is Premium, "after the demo".
+- **Filters** button: opens a drawer you slide down to close. On top, the 12 Accessibility pictograms can be chosen as filters, free for every Player (ADR-0021). A Venue passes only if every chosen pictogram is a Player-confirmed Yes (same rule as the Accessible badge); an estimated Yes or Unverified never passes. Then a **Price** row (Any price, Free, Paid), free for every Player; a Venue whose Fee is not known never passes Free (ADR-0023). Below, the Premium advanced filters (ADR-0017). **Save filters** is Premium, "after the demo".
 - Filter chips under the bar: sport (Basketball…), **Accessible**, **Lit**, **Open now**, plus the chips the AI extracted from the sentence. Tapping a chip removes it and re-ranks.
-- Pins: round, navy, with the sport icon. A small green wheelchair badge means the Player's required accessibility is Yes. The selected or top result pin is larger and orange.
-- **Venue card** (bottom sheet) on pin tap: name, "Open · till 10 PM" pill, "Basketball · 2 hoops · Free · 0.4 mi", 6 mini-pictograms (the Player's profile items first, else the most important ones), "Confirmed 3 days ago by 4 players".
+- Pins: round, navy, with the sport icon. A small green wheelchair badge means the Player's required accessibility is Yes. A small "$" badge marks a paid Venue (ADR-0023). The selected or top result pin is larger and orange.
+- **Venue card** (bottom sheet) on pin tap: name, "Open · till 10 PM" pill, "Basketball · 2 hoops · Free · 0.4 mi" (Free or Paid from the Fee; when the Fee is not known, the Access type), 6 mini-pictograms (the Player's profile items first, else the most important ones), "Confirmed 3 days ago by 4 players".
   - **Directions**: opens Apple Maps / Google Maps with the Venue as destination.
   - **Join · 6 PM pick-up** if the Venue has an upcoming Group today, else **Start a group**.
   - Tapping the card opens the Venue sheet.
@@ -46,7 +46,7 @@ Bottom tabs: **Map · Groups · Give · Profile**. See `docs/design/` for the re
 ### Venue sheet
 
 - Header with a court illustration (by sport), back, save and share buttons.
-- Name, pills: sport, Free/Booking, Public, Open · till X.
+- Name, pills: sport, Fee (icon and text: Free, Paid or Fee not known), Access type (Public, Booking required or Members only), Open · till X.
 - Facts row: **Hours**, **Surface**, and a sport-specific fact (Hoops for basketball, Courts for tennis…).
 - **Accessibility** grid: the 12 pictograms with a 4-state legend (Yes, Partial, No, Unverified). Each pictogram shows its state with a corner icon (✓, half circle, ✕, ?). Unverified is drawn grey and dashed. Tapping a pictogram shows its description, sources and last confirmation.
 - Confidence bar: 5 segments plus "Confirmed 3 days ago by 4 players".
