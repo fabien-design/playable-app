@@ -62,6 +62,8 @@ Port of the tested algorithm from the previous web prototype.
 After a Check-in, ask about the fields with the highest priority, at most 3:
 `priority = (1 − confidence) × judgeability²`, × 1.5 if the field is in the Player's Accessibility profile, × 1.4 for `lighting` when the local time is after 5 PM. Judgeability (how well a player can tell): 1.0 for path, entrance, surface, seating, lighting, sensory, hours; 0.9 parking; 0.8 toilets; 0.7 changing rooms; 0.5 adapted equipment; 0.4 low vision, deaf. Question wording and answer labels are in `src/domain/catalog.ts` (one entry per pictogram: key, label, description, question, options). Lighting answers: Good / A bit dark / No lights / Not sure. Hours: Correct / Wrong / Not sure.
 
+Questions that don't fit the Venue are skipped (no `surface` for swimming/fitness-only Venues, no `lighting` indoors).
+
 Rules: one Check-in per Player per Venue every 3 hours; each asked field can be answered once; "Not sure" gives no Points and no observation.
 
 ## Points (`src/domain/points.ts`)

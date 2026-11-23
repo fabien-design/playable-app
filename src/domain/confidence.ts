@@ -1,6 +1,7 @@
 // Confidence of facts about a Venue (docs/DATA.md, "Confidence"). Pure functions.
 import { HOURS_QUESTION, PICTOGRAM_KEYS, PICTOGRAMS, type FieldKey, type ObservationValue, type PictogramKey, type PictogramState } from "./catalog";
 import { nyParts } from "./time";
+import { fieldFitsVenue, type VenueFit } from "./questionFit";
 
 export type ObservationSource = "player" | "manager" | "osm" | "city" | "demo" | "correction" | "ai";
 
@@ -187,12 +188,14 @@ const EVENING_HOUR = 17;
  * The fields to ask about after a Check-in, best first (at most 3).
  * priority = (1 − confidence) × judgeability², × 1.5 for the Player's Accessibility profile,
  * × 1.4 for lighting after 5 PM (New York).
+ * When `venue` is given, questions that don't fit it are skipped (see fieldFitsVenue).
  */
 export function pickQuestions(
   summary: VenueConfidenceSummary,
   needs: readonly PictogramKey[],
   now: Date,
   count = MAX_QUESTIONS,
+  venue?: VenueFit,
 ): FieldKey[] {
   const evening = nyParts(now).hour >= EVENING_HOUR;
   const candidates: { field: FieldKey; priority: number; order: number }[] = [
@@ -205,7 +208,7 @@ export function pickQuestions(
     return { field, priority, order };
   });
   return candidates
-    .filter((c) => c.priority > 0.01)
+    .filter((c) => c.priority > 0.01 && (!venue || fieldFitsVenue(c.field, venue)))
     .sort((a, b) => b.priority - a.priority || a.order - b.order)
     .slice(0, count)
     .map((c) => c.field);
