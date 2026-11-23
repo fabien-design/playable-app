@@ -42,7 +42,7 @@ Install native-ish packages with `npx expo install <pkg>` (it picks versions mat
 
 ```
 app/                      Expo Router routes
-  (tabs)/_layout.tsx      bottom tabs: Map · Groups · Give · Profile
+  (tabs)/_layout.tsx      bottom tabs: Map · Groups · [+] Add (center button, opens source/new) · Give · Profile
   (tabs)/index.tsx        Map
   (tabs)/groups.tsx
   (tabs)/give.tsx
