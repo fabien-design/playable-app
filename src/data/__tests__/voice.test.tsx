@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
 
+import { BACKUP_VOICE_SENTENCE } from "../../ai/backup";
 import { transcribeAudio } from "../../ai/transcribe";
 import { useVoiceSearch } from "../voice";
 
@@ -39,7 +40,6 @@ const mockTranscribe = transcribeAudio as jest.Mock;
 const mockPermission = requestRecordingPermissionsAsync as jest.Mock;
 const mockSetMode = setAudioModeAsync as jest.Mock;
 
-const HEARD_ERROR = "Couldn't hear that. Try again or type your search.";
 
 beforeEach(() => {
   mockRecorder.prepareToRecordAsync.mockClear();
@@ -181,23 +181,23 @@ describe("useVoiceSearch", () => {
     expect(result.current.state === "idle").toBe(true);
   });
 
-  it("null transcription returns null", async () => {
+  it("null transcription returns the backup sentence (ADR-0024)", async () => {
     mockTranscribe.mockImplementation(async () => null);
     const { result } = await started();
     let sentence: string | null = "x";
     await act(async () => {
       sentence = await result.current.stop();
     });
-    expect(sentence === null).toBe(true);
+    expect(sentence).toBe(BACKUP_VOICE_SENTENCE);
   });
 
-  it("null transcription sets the error state and message", async () => {
+  it("null transcription goes back to idle with no error (ADR-0024)", async () => {
     mockTranscribe.mockImplementation(async () => null);
     const { result } = await started();
     await act(async () => {
       await result.current.stop();
     });
-    expect(result.current.state === "error" && result.current.error === HEARD_ERROR).toBe(true);
+    expect(result.current.state === "idle" && result.current.error === null).toBe(true);
   });
 
   it("null transcription still deletes the file", async () => {
@@ -209,7 +209,7 @@ describe("useVoiceSearch", () => {
     expect(mockDelete).toHaveBeenCalledTimes(1);
   });
 
-  it("throwing transcription returns null", async () => {
+  it("throwing transcription returns the backup sentence (ADR-0024)", async () => {
     mockTranscribe.mockImplementation(async () => {
       throw new Error("network");
     });
@@ -218,10 +218,10 @@ describe("useVoiceSearch", () => {
     await act(async () => {
       sentence = await result.current.stop();
     });
-    expect(sentence === null).toBe(true);
+    expect(sentence).toBe(BACKUP_VOICE_SENTENCE);
   });
 
-  it("throwing transcription sets the error state and message", async () => {
+  it("throwing transcription goes back to idle with no error (ADR-0024)", async () => {
     mockTranscribe.mockImplementation(async () => {
       throw new Error("network");
     });
@@ -229,7 +229,7 @@ describe("useVoiceSearch", () => {
     await act(async () => {
       await result.current.stop();
     });
-    expect(result.current.state === "error" && result.current.error === HEARD_ERROR).toBe(true);
+    expect(result.current.state === "idle" && result.current.error === null).toBe(true);
   });
 
   it("throwing transcription still deletes the file", async () => {

@@ -31,6 +31,8 @@ Slice 9 truth (outcome, scope, locked acceptance) is in `.graph/truth.md`; graph
 
 ## Known limits (tell the user, not bugs)
 
+- When Gemini fails, link/text/photo/voice use fixed backup answers (ADR-0024, `src/ai/backup.ts`). Demo photo: `assets/demo/riverside-park-sign.jpg`.
+
 - urbnparks neighborhood lists are not crawled.
 - No surface column in Supabase.
 - Supabase REST reads cap at 1000 rows.

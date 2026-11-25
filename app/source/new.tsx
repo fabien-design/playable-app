@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { BACKUP_PAGE_EXTRACTION, BACKUP_PHOTO_EXTRACTION, noVenues, withBackup } from "@/ai/backup";
 import { extractFromImage, extractFromText } from "@/ai/extract";
 import type { VenueExtraction } from "@/ai/extraction";
 import { htmlToText } from "@/ai/sourceText";
@@ -71,16 +72,34 @@ export default function AddFromSource() {
   const readLink = () =>
     run(async () => {
       const u = url.trim();
-      const host = new URL(u).hostname;
-      const res = await fetch(u);
-      const html = await res.text();
-      const extraction = await extractFromText(htmlToText(html), { sourceUrl: u, sourceName: host });
+      let host = "Web page";
+      try {
+        host = new URL(u).hostname;
+      } catch {
+        // not a valid URL: the backup answer still uses it as the source
+      }
+      // Demo: a page that can't be fetched or read by Gemini gets the backup answer (ADR-0024).
+      const extraction = await withBackup(
+        `extract link: ${host}`,
+        async () => {
+          const res = await fetch(u);
+          const html = await res.text();
+          return extractFromText(htmlToText(html), { sourceUrl: u, sourceName: host });
+        },
+        BACKUP_PAGE_EXTRACTION,
+        noVenues,
+      );
       return { extraction, sourceUrl: u, sourceName: host };
     });
 
   const readText = () =>
     run(async () => {
-      const extraction = await extractFromText(text, { sourceUrl: "about:text", sourceName: "Pasted text" });
+      const extraction = await withBackup(
+        "extract text: Pasted text",
+        () => extractFromText(text, { sourceUrl: "about:text", sourceName: "Pasted text" }),
+        BACKUP_PAGE_EXTRACTION,
+        noVenues,
+      );
       return { extraction, sourceUrl: "about:text", sourceName: "Pasted text" };
     });
 
@@ -89,8 +108,17 @@ export default function AddFromSource() {
       const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], base64: true, quality: 0.7 });
       if (picked.canceled) return null;
       const asset = picked.assets[0];
-      if (!asset?.base64) throw new Error("no image");
-      const extraction = await extractFromImage(asset.base64, asset.mimeType ?? "image/jpeg");
+      // Demo: if Gemini can't read the photo, the backup answer matches the demo photo,
+      // the Riverside Park Tennis Courts sign in assets/demo/ (ADR-0024).
+      const extraction = await withBackup(
+        "extract image",
+        async () => {
+          if (!asset?.base64) throw new Error("no image");
+          return extractFromImage(asset.base64, asset.mimeType ?? "image/jpeg");
+        },
+        BACKUP_PHOTO_EXTRACTION,
+        noVenues,
+      );
       return { extraction, sourceUrl: "about:photo", sourceName: "Photo" };
     });
 

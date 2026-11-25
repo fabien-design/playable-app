@@ -9,6 +9,7 @@ import {
 import { File } from "expo-file-system";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { BACKUP_VOICE_SENTENCE, withBackup } from "../ai/backup";
 import { transcribeAudio } from "../ai/transcribe";
 
 export type VoiceState = "idle" | "recording" | "transcribing" | "error";
@@ -110,10 +111,15 @@ export function useVoiceSearch() {
       }
       const uri = recorder.uri;
       if (!uri) throw new Error("no recording");
-      file = new File(uri);
-      const base64 = await file.base64();
-      const sentence = await transcribeAudio(base64, mimeFor(uri));
-      if (!sentence) throw new Error("empty transcription");
+      const f = new File(uri);
+      file = f;
+      // Demo: if Gemini can't transcribe, a backup sentence is used so the search still runs (ADR-0024).
+      const sentence = await withBackup(
+        "transcribe voice",
+        async () => transcribeAudio(await f.base64(), mimeFor(uri)),
+        BACKUP_VOICE_SENTENCE,
+        (s) => !s.trim(),
+      );
       setError(null);
       setState("idle");
       return sentence;
