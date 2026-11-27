@@ -34,7 +34,7 @@ export function PriceFilterRow({ value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.sm },
+  wrap: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.lg },
   title: { ...type.h2, color: colors.ink },
   row: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   option: {

@@ -31,6 +31,7 @@ import { ReportSheet } from "@/ui/components/ReportSheet";
 import { Pill } from "@/ui/components/Pill";
 import { StateLegend } from "@/ui/components/StateLegend";
 import { VenueIllustration } from "@/ui/components/VenueIllustration";
+import { VenueLinks } from "@/ui/components/VenueLinks";
 import { colors, minTouch, radius, space, type } from "@/ui/tokens";
 import { useGroupActions } from "@/ui/useGroupActions";
 
@@ -137,6 +138,8 @@ export default function VenueSheetScreen() {
 
           <ConfidenceBar segments={s.segments} lastConfirmedDaysAgo={s.lastConfirmedDaysAgo} playerCount={s.playerCount} />
 
+          <VenueLinks venue={venue} playerId={player?.id ?? null} />
+
           <BookingHelp accessType={venue.accessType} isPremium={isPremium} onLockedPress={() => router.push("/premium" as never)} />
 
           <AffiliateCard
@@ -170,6 +173,7 @@ export default function VenueSheetScreen() {
               onCancel={() => actions.cancel(g)}
               onReport={() => actions.setReporting(g)}
               onDevLeave={__DEV__ ? () => actions.devLeave(g) : undefined}
+              onSimulate={__DEV__ ? () => actions.simulate(g) : undefined}
             />
           ))}
           {venue.accessType !== "members" ? (

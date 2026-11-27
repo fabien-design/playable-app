@@ -7,7 +7,7 @@ const noop = () => {};
 describe("PremiumScreenContent", () => {
   it("shows the price", async () => {
     await render(<PremiumScreenContent isPremium={false} onStart={noop} onEnd={noop} />);
-    expect(screen.getByText(/\$34\.99\/year/)).toBeTruthy();
+    expect(screen.getAllByText(/\$34\.99\/year/).length > 0).toBe(true);
   });
 
   it("states that no payment is taken", async () => {
@@ -19,7 +19,7 @@ describe("PremiumScreenContent", () => {
     "lists the feature %s",
     async (feature) => {
       await render(<PremiumScreenContent isPremium={false} onStart={noop} onEnd={noop} />);
-      expect(screen.getByText(feature)).toBeTruthy();
+      expect(screen.getAllByText(feature).length > 0).toBe(true);
     },
   );
 

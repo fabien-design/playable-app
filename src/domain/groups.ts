@@ -50,6 +50,29 @@ export function leaveDecision(
   return { ok: true, removeId: mine.id, promoteId: first && goingAfter < g.capacity ? first.id : null };
 }
 
+/** Players needed for a Group to go on after its Organizer leaves. */
+export const MIN_TO_CONTINUE = 2;
+
+/**
+ * The Organizer leaves (ADR-0025): the earliest-joined Going member becomes the Organizer and the first
+ * Player on the Waitlist gets the freed place. If fewer than 2 Players would be left, the Group is dissolved.
+ */
+export function organizerLeaveDecision(
+  g: GroupLite,
+  members: readonly MemberLite[],
+): Decision<{ removeId: string; dissolve: boolean; newOrganizerId: string | null; promoteId: string | null }> {
+  const mine = members.find((x) => x.playerId === g.organizerId);
+  if (!mine) return { ok: false, error: "You're not in this Group." };
+  if (g.cancelled) return { ok: false, error: "This Group was cancelled." };
+  const others = members.filter((x) => x.status === "going" && x.playerId !== g.organizerId).sort(byJoined);
+  const first = members.filter((x) => x.status === "waitlist").sort(byJoined)[0];
+  const promote = first && others.length < g.capacity ? first : null;
+  const after = others.length + (promote ? 1 : 0);
+  if (after < MIN_TO_CONTINUE) return { ok: true, removeId: mine.id, dissolve: true, newOrganizerId: null, promoteId: null };
+  const next = others[0] ?? promote;
+  return { ok: true, removeId: mine.id, dissolve: false, newOrganizerId: next ? next.playerId : null, promoteId: promote ? promote.id : null };
+}
+
 export function playerState(members: readonly MemberLite[], playerId: string): { status: "none" | MemberStatus; position?: number } {
   const mine = members.find((x) => x.playerId === playerId);
   if (!mine) return { status: "none" };

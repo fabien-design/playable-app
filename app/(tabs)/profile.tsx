@@ -11,6 +11,8 @@ import { PERSONA_IDS, setActivePlayer, setFavoriteSports, setNeeds, setPlace } f
 import { PICTOGRAMS, SPORTS } from "@/domain/catalog";
 import { nearestPlaceName } from "@/domain/search";
 import { Button } from "@/ui/components/Button";
+import { AdBanner } from "@/ui/ads/AdBanner";
+import { PremiumTeaser } from "@/ui/components/PremiumTeaser";
 import { Card } from "@/ui/components/Card";
 import { Chip } from "@/ui/components/Chip";
 import { Icon } from "@/ui/components/Icon";
@@ -49,18 +51,9 @@ export default function ProfileScreen() {
           Profile
         </Text>
 
-        <Pressable
-          onPress={() => router.push("/premium")}
-          accessibilityRole="button"
-          accessibilityLabel={`Premium: ${isPremium ? "Premium (demo)" : "Free"}. Opens Premium.`}
-        >
-          <Card style={styles.premiumRow}>
-            <Icon name="star-outline" size={22} color={colors.navy700} />
-            <Text style={styles.toggleText}>Premium</Text>
-            <Text style={styles.body}>{isPremium ? "Premium (demo)" : "Free"}</Text>
-            <Icon name="chevron-right" size={22} color={colors.inkMuted} />
-          </Card>
-        </Pressable>
+        <PremiumTeaser isPremium={isPremium} onPress={() => router.push("/premium")} />
+
+        <AdBanner />
 
         <Card style={styles.card}>
           <Text style={styles.h2} accessibilityRole="header">

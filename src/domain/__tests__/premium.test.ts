@@ -1,4 +1,10 @@
-import { FREE_FEATURES, PREMIUM, PREMIUM_FEATURES, canUse, formatPremiumPrice, isPremium } from "../premium";
+import { FREE_FEATURES, PREMIUM, PREMIUM_FEATURES, canUse, formatMonthlyEquivalent, formatPremiumPrice, isPremium } from "../premium";
+
+describe("formatMonthlyEquivalent", () => {
+  it("is the yearly price over 12 months, rounded down", () => {
+    expect(formatMonthlyEquivalent()).toBe("$2.91/month");
+  });
+});
 
 const free = { premiumSince: null };
 const paid = { premiumSince: "2026-11-01T00:00:00Z" };

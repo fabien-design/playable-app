@@ -1,6 +1,6 @@
 import { FilterDrawer } from "@/ui/components/FilterDrawer";
 import BottomSheet, { BottomSheetScrollView, BottomSheetView } from "@gorhom/bottom-sheet";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { PlacePin } from "@/ui/components/PlacePin";
@@ -157,7 +157,8 @@ export default function MapScreen() {
       ),
     [venues, effectiveAdvanced, pictoKeys, price, player?.needs],
   );
-  const shown = search ? venues : venues.filter((v) => passesQuick(v, quick) && advancedOk.has(v.id));
+  // The selected Venue always stays on the map, even if a chip or filter would hide it.
+  const shown = search ? venues : venues.filter((v) => v.id === selectedId || (passesQuick(v, quick) && advancedOk.has(v.id)));
   const filterCount = pictogramFilterCount(pictoKeys) + priceFilterCount(price) + countActive(effectiveAdvanced);
   const selected = selectedId ? (venueById.get(selectedId) ?? null) : null;
   const venueGroups = useGroupViews(location.origin, player?.id ?? null, { venueId: selectedId ?? "" });
@@ -232,6 +233,25 @@ export default function MapScreen() {
     mapRef.current?.animateCamera({ center: { latitude: v.lat, longitude: v.lng }, pitch: PITCH }, { duration: 500 });
     cardRef.current?.snapToIndex(0);
   };
+
+  // "Show on map" from elsewhere (a Group card): /?focus=<venueId> selects that Venue and flies there.
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  useEffect(() => {
+    if (!focus) return;
+    const v = venueById.get(focus);
+    if (!v) return;
+    // Deferred: the Map tab may still be coming into view.
+    const t = setTimeout(() => {
+      setSearch(null);
+      setText("");
+      setHint(null);
+      select(v);
+      router.setParams({ focus: undefined });
+    }, 50);
+    return () => clearTimeout(t);
+    // Runs when a new focus arrives (or once its Venue has loaded).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, venueById]);
 
   const onRegion = (r: Region) => {
     const c = { lat: r.latitude, lng: r.longitude };
@@ -463,7 +483,7 @@ export default function MapScreen() {
         </BottomSheetView>
       </BottomSheet>
 
-      <FilterDrawer open={filtersOpen} onClose={() => setFiltersOpen(false)}>
+      <FilterDrawer open={filtersOpen} onClose={() => setFiltersOpen(false)} bottomInset={insets.bottom + 64}>
         <PictogramFilterGrid
           value={pictoKeys}
           onChange={setPictoKeys}

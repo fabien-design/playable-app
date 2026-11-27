@@ -1,12 +1,19 @@
-import BottomSheet, { BottomSheetBackdrop, BottomSheetView, type BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
+import BottomSheet, { BottomSheetBackdrop, BottomSheetScrollView, type BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
 import React, { useCallback } from "react";
-import { Platform, Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions } from "react-native";
 
 import { colors, minTouch, radius, space } from "../tokens";
 
-type Props = { open: boolean; onClose: () => void; children: React.ReactNode };
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+  /** Height of the bottom tab bar, so the last filters and Done are never hidden behind it. */
+  bottomInset?: number;
+};
 
-export function FilterDrawer({ open, onClose, children }: Props) {
+export function FilterDrawer({ open, onClose, children, bottomInset = 0 }: Props) {
+  const { height } = useWindowDimensions();
   const backdrop = useCallback(
     (p: BottomSheetBackdropProps) => <BottomSheetBackdrop {...p} appearsOnIndex={0} disappearsOnIndex={-1} pressBehavior="close" />,
     [],
@@ -15,18 +22,19 @@ export function FilterDrawer({ open, onClose, children }: Props) {
     <BottomSheet
       index={open ? 0 : -1}
       enableDynamicSizing
+      maxDynamicContentSize={Math.round(height * 0.8)}
       enablePanDownToClose
       onClose={onClose}
       backdropComponent={backdrop}
       backgroundStyle={styles.bg}
       handleIndicatorStyle={styles.handle}
     >
-      <BottomSheetView style={{ paddingBottom: Platform.OS === "ios" ? space.xl : space.lg }}>
+      <BottomSheetScrollView contentContainerStyle={{ paddingBottom: bottomInset + space.xl }}>
         {children}
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Done" accessibilityHint="Closes the filters" style={styles.done}>
           <Text style={styles.doneText}>Done</Text>
         </Pressable>
-      </BottomSheetView>
+      </BottomSheetScrollView>
     </BottomSheet>
   );
 }

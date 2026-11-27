@@ -17,6 +17,7 @@ jest.mock("@gorhom/bottom-sheet", () => {
     __esModule: true,
     default: BottomSheet,
     BottomSheetView: (p: any) => R.createElement(View, null, p.children),
+    BottomSheetScrollView: (p: any) => R.createElement(View, null, p.children),
     BottomSheetBackdrop: () => R.createElement(Pressable, null),
   };
 });

@@ -89,3 +89,16 @@ describe("GroupFilterBar", () => {
     expect(screen.queryByText(/premium/i) === null).toBe(true);
   });
 });
+
+describe("GroupFilterBar level chips (feedback round 1)", () => {
+  it("pressing Level 2 sets the level and keeps other fields", async () => {
+    const onChange = await setup({ sport: null, maxMi: 3, adaptiveOnly: false });
+    await fireEvent.press(screen.getByRole("button", { name: "Level 2" }));
+    expect(onChange).toHaveBeenCalledWith({ sport: null, maxMi: 3, adaptiveOnly: false, level: "level2" });
+  });
+  it("shows Beginner friendly and Any level", async () => {
+    await setup();
+    expect(screen.queryByRole("button", { name: "Beginner friendly" }) !== null).toBe(true);
+    expect(screen.queryByRole("button", { name: "Any level" }) !== null).toBe(true);
+  });
+});

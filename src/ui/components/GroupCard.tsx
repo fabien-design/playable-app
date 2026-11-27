@@ -20,12 +20,16 @@ type Props = {
   onReport: () => void;
   /** Dev only: a Going member leaves (demo the Waitlist). */
   onDevLeave?: () => void;
+  /** Demo: another Player changes this Group (shown when you're in it). */
+  onSimulate?: () => void;
+  /** Tapping the Venue name shows the Venue on the Map. */
+  onShowOnMap?: () => void;
   /** Hide the Venue line (on the Venue sheet). */
   hideVenue?: boolean;
 };
 
 /** A Group: title, Venue and distance, day and time, avatars + "7 / 10 going", tag, Join / Waitlist / Going ✓. */
-export function GroupCard({ group: g, now, onJoin, onLeave, onCancel, onReport, onDevLeave, hideVenue = false }: Props) {
+export function GroupCard({ group: g, now, onJoin, onLeave, onCancel, onReport, onDevLeave, onSimulate, onShowOnMap, hideVenue = false }: Props) {
   const tag = groupTag(g);
   const when = dayTimeLabel(g.startsAt, now);
   const full = g.going >= g.capacity;
@@ -46,7 +50,19 @@ export function GroupCard({ group: g, now, onJoin, onLeave, onCancel, onReport, 
         </Pressable>
       </View>
 
-      {hideVenue ? null : (
+      {hideVenue ? null : onShowOnMap ? (
+        <Pressable
+          onPress={onShowOnMap}
+          accessibilityRole="link"
+          accessibilityLabel={`${g.venue.name}, ${formatMiles(g.distanceMi)}. Show on the Map`}
+          style={[styles.line, styles.venueLink]}
+        >
+          <Icon name="map-marker" size={16} color={colors.navy700} />
+          <Text style={styles.venueLinkText}>{g.venue.name}</Text>
+          <Text style={styles.muted}>· {formatMiles(g.distanceMi)}</Text>
+          <Icon name="chevron-right" size={16} color={colors.navy700} />
+        </Pressable>
+      ) : (
         <View style={styles.line}>
           <Icon name="map-marker-outline" size={16} color={colors.inkMuted} />
           <Text style={styles.muted}>
@@ -70,6 +86,11 @@ export function GroupCard({ group: g, now, onJoin, onLeave, onCancel, onReport, 
         <Action g={g} when={when} onJoin={onJoin} onLeave={onLeave} onCancel={onCancel} />
       </View>
 
+      {onSimulate && g.button !== "join" && g.button !== "waitlist" && g.button !== "closed" ? (
+        <Pressable onPress={onSimulate} accessibilityRole="button" accessibilityLabel="Demo: simulate a change in this Group" style={styles.devLink}>
+          <Text style={styles.link}>Demo: simulate a change</Text>
+        </Pressable>
+      ) : null}
       {onDevLeave && full ? (
         <Pressable onPress={onDevLeave} accessibilityRole="button" accessibilityLabel="Dev: a member leaves" style={styles.devLink}>
           <Text style={styles.link}>Dev: a member leaves</Text>
@@ -104,6 +125,7 @@ function Action({ g, when, onJoin, onLeave, onCancel }: { g: GroupView; when: st
         <View style={styles.stack}>
           <Pill label="Organizer" variant="open" />
           <LinkButton label="Cancel group" onPress={onCancel} a11y={`Cancel ${g.title}`} />
+          <LinkButton label="Leave" onPress={onLeave} a11y={`Leave ${g.title} and hand it over`} />
         </View>
       );
     case "closed":
@@ -127,6 +149,8 @@ const styles = StyleSheet.create({
   flag: { width: minTouch, height: minTouch, alignItems: "center", justifyContent: "center", marginRight: -space.md },
   line: { flexDirection: "row", alignItems: "center", gap: space.xs },
   muted: { ...type.small, color: colors.inkMuted },
+  venueLink: { minHeight: minTouch, flexWrap: "wrap" },
+  venueLinkText: { ...type.small, fontWeight: "600", color: colors.navy700, textDecorationLine: "underline", flexShrink: 1 },
   when: { ...type.body, fontWeight: "700", color: colors.ink },
   bottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: space.sm, marginTop: space.xs },
   people: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: space.sm, flexShrink: 1 },

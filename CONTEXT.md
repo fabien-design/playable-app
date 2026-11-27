@@ -74,6 +74,10 @@ _Avoid_: I'm going (as a separate action), attending, RSVP
 The ordered list of Players waiting for a place in a full Group; the first one gets the next freed place.
 _Avoid_: Queue, reserve
 
+**Notice**:
+A message on the phone telling a Player that a Group they are in changed: someone joined or left, a place opened, the Organizer left or cancelled, the Group was dissolved (ADR-0025).
+_Avoid_: Notification (as a term), alert, message
+
 **Group report**:
 A Player's report that a Group is unsafe, not at a public Venue or fake, kept for a moderator; it is about people, unlike a Correction, which is about a Venue's facts.
 _Avoid_: Flag, complaint, Correction

@@ -29,6 +29,10 @@ Slice 9 truth (outcome, scope, locked acceptance) is in `.graph/truth.md`; graph
 - **Slice 10, richer Corrections**: report several pictograms at once, change the surface type (not only Yes/Partial/No), change sports. Asked by the user after testing Cutillo Park.
 - **Slice 11 (optional), planning agent.**
 
+## Feedback round 1 (2026-11-27, branch `tg-slice12`, based on `tg-slice11`)
+
+Filters drawer (Price aligned, scrolls, bottom padding), Groups search + level filter + Venue name opens the Map (`/?focus=<venueId>`), Group Notices and Organizer leaving (ADR-0025), Google Maps photos link + Player links + Move the pin on the Venue sheet (`venue_suggestions`, migration 0005), simulated ads (ADR-0026), new Premium screen and Profile teaser. More feedback rounds will follow: next round on `tg-slice13`.
+
 ## Known limits (tell the user, not bugs)
 
 - When Gemini fails, link/text/photo/voice use fixed backup answers (ADR-0024, `src/ai/backup.ts`). Demo photo: `assets/demo/riverside-park-sign.jpg`.

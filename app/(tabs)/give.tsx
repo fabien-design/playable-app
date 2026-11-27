@@ -10,6 +10,7 @@ import { dayTimeLabel } from "@/domain/groups";
 import { COMMUNITY_DONATED_BASE_USD, DONATION, donationProgress, goalsProgress, POINTS } from "@/domain/points";
 import { Button } from "@/ui/components/Button";
 import { SponsorFunds } from "@/ui/components/SponsorFunds";
+import { AdBanner } from "@/ui/ads/AdBanner";
 import { Card } from "@/ui/components/Card";
 import { Icon } from "@/ui/components/Icon";
 import { colors, radius, space, type } from "@/ui/tokens";
@@ -91,6 +92,8 @@ export default function GiveScreen() {
           <Goal icon="map-marker-check-outline" label="Today: 1 Check-in" done={goals.daily.done} target={goals.daily.target} />
           <Goal icon="comment-question-outline" label="This month: 10 answers" done={goals.monthly.done} target={goals.monthly.target} />
         </Card>
+
+        <AdBanner />
 
         {receipt ? (
           <Card style={styles.receipt}>

@@ -6,6 +6,8 @@ import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-or
 import type { FieldKey, ObservationValue, PictogramKey, SportKey } from "@/domain/catalog";
 import type { ObservationSource } from "@/domain/confidence";
 import type { GroupLevel, MemberStatus } from "@/domain/groups";
+import type { NoticeKind } from "@/domain/groupNotices";
+import type { SuggestionKind } from "@/domain/venueSuggestions";
 import type { VenueFee } from "@/domain/venueFee";
 import type { AccessType } from "@/domain/venueText";
 
@@ -243,6 +245,44 @@ export const donations = sqliteTable("donations", {
   createdAt: text("created_at").notNull(),
 });
 
+/** Something that changed in a Group, told to one Player (ADR-0025). Kept on the phone, read in Notices. */
+export const notices = sqliteTable(
+  "notices",
+  {
+    id: text("id").primaryKey(),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    groupId: text("group_id").references(() => groups.id, { onDelete: "set null" }),
+    venueId: text("venue_id"),
+    kind: text("kind").$type<NoticeKind>().notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    read: bool("read").notNull().default(false),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("notices_player_created_idx").on(t.playerId, t.createdAt)],
+);
+
+/** A Player's suggestion for a Venue: a link (official page, club, listing) or a better pin spot. Shown at once on this phone. */
+export const venueSuggestions = sqliteTable(
+  "venue_suggestions",
+  {
+    id: text("id").primaryKey(),
+    venueId: text("venue_id").notNull(),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<SuggestionKind>().notNull(),
+    url: text("url"),
+    label: text("label"),
+    lat: real("lat"),
+    lng: real("lng"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("venue_suggestions_venue_idx").on(t.venueId)],
+);
+
 export type Player = typeof players.$inferSelect;
 export type NewPlayer = typeof players.$inferInsert;
 export type Venue = typeof venues.$inferSelect;
@@ -267,3 +307,5 @@ export type NewSponsor = typeof sponsors.$inferInsert;
 export type FeaturedListing = typeof featuredListings.$inferSelect;
 export type SponsoredCard = typeof sponsoredCards.$inferSelect;
 export type AffiliateOffer = typeof affiliateOffers.$inferSelect;
+export type Notice = typeof notices.$inferSelect;
+export type VenueSuggestion = typeof venueSuggestions.$inferSelect;

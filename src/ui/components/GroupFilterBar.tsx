@@ -6,6 +6,7 @@ import {
   distanceLabel,
   EMPTY_GROUP_FILTER,
   isFilterActive,
+  LEVEL_OPTIONS,
   type GroupFilter,
 } from "../../domain/groupFilters";
 import { colors, minTouch, space, type } from "../tokens";
@@ -38,6 +39,17 @@ export function GroupFilterBar({ value, onChange, sports }: Props) {
             label={distanceLabel(mi)}
             selected={value.maxMi === mi}
             onPress={() => onChange({ ...value, maxMi: mi })}
+          />
+        ))}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        {LEVEL_OPTIONS.map((o) => (
+          <Chip
+            key={String(o.value)}
+            label={o.label}
+            icon={o.value === "beginner" ? "sprout-outline" : undefined}
+            selected={(value.level ?? null) === o.value}
+            onPress={() => onChange({ ...value, level: o.value })}
           />
         ))}
       </ScrollView>

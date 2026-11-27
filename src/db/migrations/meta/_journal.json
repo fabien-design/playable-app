@@ -36,6 +36,13 @@
       "when": 1795458461208,
       "tag": "0004_venue_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795738810860,
+      "tag": "0005_group_notices_venue_suggestions",
+      "breakpoints": true
     }
   ]
 }

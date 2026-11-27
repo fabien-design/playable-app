@@ -5,6 +5,7 @@ import { View } from "react-native";
 import type { ColorValue } from "react-native";
 
 import { useActivePlayer } from "@/data/hooks";
+import { useUnreadNoticeCount } from "@/data/notices";
 import { AddTabButton } from "@/ui/components/AddTabButton";
 import { colors } from "@/ui/tokens";
 
@@ -20,6 +21,7 @@ function tabIcon(name: IconName) {
 export default function TabsLayout() {
   const player = useActivePlayer();
   const router = useRouter();
+  const unread = useUnreadNoticeCount(player?.id ?? null);
   return (
     <Tabs
       screenOptions={{
@@ -35,7 +37,13 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="groups"
-        options={{ title: "Groups", tabBarAccessibilityLabel: "Groups", tabBarIcon: tabIcon("account-group") }}
+        options={{
+          title: "Groups",
+          tabBarAccessibilityLabel: unread > 0 ? `Groups, ${unread} new notices` : "Groups",
+          tabBarIcon: tabIcon("account-group"),
+          tabBarBadge: unread > 0 ? unread : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.no, color: colors.white, fontSize: 10 },
+        }}
       />
       <Tabs.Screen
         name="add"

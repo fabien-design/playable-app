@@ -186,3 +186,37 @@ describe("distanceLabel", () => {
     expect(distanceLabel(10)).toBe("10 mi");
   });
 });
+
+describe("search and level (feedback round 1)", () => {
+  type R = FilterableGroup & { id: string };
+  const rows: R[] = [
+    { id: "p", sport: "basketball", distanceMi: 1, adaptive: false, title: "Pickup run", venue: { name: "Peters Park Court" }, level: "all", beginnerFriendly: false },
+    { id: "q", sport: "tennis", distanceMi: 1, adaptive: false, title: "Morning doubles", venue: { name: "Riverside Park" }, level: "level2", beginnerFriendly: false },
+    { id: "r", sport: "tennis", distanceMi: 1, adaptive: false, title: "First rallies", venue: { name: "Café Field" }, level: "level1", beginnerFriendly: true },
+    { id: "s", sport: "soccer", distanceMi: 1, adaptive: false, title: "Kickabout", venue: { name: "Riverside Park" }, level: "beginner", beginnerFriendly: false },
+  ];
+  const run = (p: Partial<GroupFilter>) => applyGroupFilters(rows, f(p)).map((x) => x.id);
+
+  it("matches the Venue name, case and accents ignored", () => {
+    expect(run({ query: "riverside" })).toEqual(["q", "s"]);
+    expect(run({ query: "CAFE" })).toEqual(["r"]);
+  });
+  it("matches the title and the sport label, every word needed", () => {
+    expect(run({ query: "doubles" })).toEqual(["q"]);
+    expect(run({ query: "tennis riverside" })).toEqual(["q"]);
+  });
+  it("blank query keeps everything", () => {
+    expect(run({ query: "   " })).toEqual(["p", "q", "r", "s"]);
+  });
+  it("Beginner friendly keeps beginnerFriendly, Beginner level and Open to all", () => {
+    expect(run({ level: "beginner" })).toEqual(["p", "r", "s"]);
+  });
+  it("Level 2 keeps Level 2 and Open to all", () => {
+    expect(run({ level: "level2" })).toEqual(["p", "q"]);
+  });
+  it("query and level make the filter active", () => {
+    expect(isFilterActive(f({ query: "x" }))).toBe(true);
+    expect(isFilterActive(f({ level: "level1" }))).toBe(true);
+    expect(isFilterActive(f({ query: "  " }))).toBe(false);
+  });
+});
