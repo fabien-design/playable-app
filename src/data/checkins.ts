@@ -4,9 +4,9 @@ import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { randomUUID } from "expo-crypto";
 
 import { db } from "@/db/client";
-import { checkins, observations, players, type Checkin } from "@/db/schema";
+import { checkins, observations, players, venues, type Checkin } from "@/db/schema";
 import type { FieldKey, ObservationValue } from "@/domain/catalog";
-import { pickQuestions, venueConfidenceSummary } from "@/domain/confidence";
+import { MAX_QUESTIONS, pickQuestions, venueConfidenceSummary } from "@/domain/confidence";
 import { answerToObservation, canCheckIn, POINTS } from "@/domain/points";
 
 import { addPoints } from "./points";
@@ -34,7 +34,8 @@ export function startCheckin(playerId: string, venueId: string, now = new Date()
 
     const player = tx.select({ needs: players.needs }).from(players).where(eq(players.id, playerId)).get();
     const obs = tx.select().from(observations).where(eq(observations.venueId, venueId)).all();
-    const questions = pickQuestions(venueConfidenceSummary(obs, now), player?.needs ?? [], now);
+    const venue = tx.select({ sports: venues.sports, indoor: venues.indoor }).from(venues).where(eq(venues.id, venueId)).get();
+    const questions = pickQuestions(venueConfidenceSummary(obs, now), player?.needs ?? [], now, MAX_QUESTIONS, venue);
 
     const checkinId = randomUUID();
     tx.insert(checkins).values({ id: checkinId, playerId, venueId, askedFields: questions, answeredFields: [], createdAt: now.toISOString() }).run();

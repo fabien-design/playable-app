@@ -1,14 +1,16 @@
 // Confidence of facts about a Venue (docs/DATA.md, "Confidence"). Pure functions.
 import { HOURS_QUESTION, PICTOGRAM_KEYS, PICTOGRAMS, type FieldKey, type ObservationValue, type PictogramKey, type PictogramState } from "./catalog";
 import { nyParts } from "./time";
+import { fieldFitsVenue, type VenueFit } from "./questionFit";
 
-export type ObservationSource = "player" | "manager" | "osm" | "city" | "demo" | "correction";
+export type ObservationSource = "player" | "manager" | "osm" | "city" | "demo" | "correction" | "ai";
 
 export type ObservationInput = {
   field: FieldKey;
   value: ObservationValue;
   source: ObservationSource;
   playerId?: string | null;
+  sourceName?: string | null;
   observedAt: string; // ISO, UTC
 };
 
@@ -19,6 +21,7 @@ export const SOURCE_WEIGHT: Record<ObservationSource, number> = {
   osm: 0.6,
   demo: 0.6,
   correction: 1.0,
+  ai: 0.8,
 };
 
 export const HALF_LIFE_DAYS = 90;
@@ -41,6 +44,8 @@ export type FieldStatus = {
   lastConfirmedAt: string | null;
   /** Source carrying the most weight for the state (null when Unverified). */
   topSource: ObservationSource | null;
+  /** sourceName of the heaviest agreeing observation of topSource, if any. */
+  topSourceName: string | null;
   observationCount: number;
 };
 
@@ -55,6 +60,7 @@ const UNVERIFIED = (count: number, confidence = 0): FieldStatus => ({
   estimated: false,
   lastConfirmedAt: null,
   topSource: null,
+  topSourceName: null,
   observationCount: count,
 });
 
@@ -97,6 +103,10 @@ export function computeStatus(observations: readonly ObservationInput[], now: Da
   for (const o of agreeing) weightBySource.set(o.source, (weightBySource.get(o.source) ?? 0) + weight(o, now));
   const topSource = [...weightBySource.entries()].sort((a, b) => b[1] - a[1])[0][0];
 
+  const named = agreeing
+    .filter((o) => o.source === topSource && o.sourceName)
+    .sort((a, b) => weight(b, now) - weight(a, now))[0];
+
   return {
     state: top,
     confidence,
@@ -104,6 +114,7 @@ export function computeStatus(observations: readonly ObservationInput[], now: Da
     estimated: top === "yes" && !verified,
     lastConfirmedAt: verified ? confirmations[0].observedAt : null,
     topSource,
+    topSourceName: named?.sourceName ?? null,
     observationCount: observations.length,
   };
 }
@@ -177,12 +188,14 @@ const EVENING_HOUR = 17;
  * The fields to ask about after a Check-in, best first (at most 3).
  * priority = (1 − confidence) × judgeability², × 1.5 for the Player's Accessibility profile,
  * × 1.4 for lighting after 5 PM (New York).
+ * When `venue` is given, questions that don't fit it are skipped (see fieldFitsVenue).
  */
 export function pickQuestions(
   summary: VenueConfidenceSummary,
   needs: readonly PictogramKey[],
   now: Date,
   count = MAX_QUESTIONS,
+  venue?: VenueFit,
 ): FieldKey[] {
   const evening = nyParts(now).hour >= EVENING_HOUR;
   const candidates: { field: FieldKey; priority: number; order: number }[] = [
@@ -195,7 +208,7 @@ export function pickQuestions(
     return { field, priority, order };
   });
   return candidates
-    .filter((c) => c.priority > 0.01)
+    .filter((c) => c.priority > 0.01 && (!venue || fieldFitsVenue(c.field, venue)))
     .sort((a, b) => b.priority - a.priority || a.order - b.order)
     .slice(0, count)
     .map((c) => c.field);

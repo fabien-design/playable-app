@@ -10,13 +10,21 @@ Playable (project name: *Terrains pour tous*) is a smart sports map for Massachu
 A place where a sport can be played (a court, field, track, pool or center), shown as one pin on the Map.
 _Avoid_: Court (too narrow), spot, location, terrain
 
+**Catalog**:
+The shared list of real Venues and their sourced facts, kept in Supabase and refreshed by the ingestion command; the app keeps a copy for offline use.
+_Avoid_: directory, database, listing
+
 **Venue sheet**:
 The full page about one Venue: hours, surface, Accessibility pictograms and upcoming Groups.
 _Avoid_: Venue card, fiche, detail page
 
 **Access type**:
-The conditions for using a Venue: free and public, booking or fee required, or members only.
-_Avoid_: Price, availability
+The conditions for using a Venue: public, booking required, or members only. Whether it costs money is its Fee.
+_Avoid_: availability
+
+**Fee**:
+Whether using a Venue costs money: Free, Paid, or Fee not known. Not known is never shown or filtered as free. The Map filter for it is labeled Price. It is the Venue's price, unrelated to Premium.
+_Avoid_: Cost, Premium
 
 ### Accessibility
 
@@ -66,6 +74,10 @@ _Avoid_: I'm going (as a separate action), attending, RSVP
 The ordered list of Players waiting for a place in a full Group; the first one gets the next freed place.
 _Avoid_: Queue, reserve
 
+**Notice**:
+A message on the phone telling a Player that a Group they are in changed: someone joined or left, a place opened, the Organizer left or cancelled, the Group was dissolved (ADR-0025).
+_Avoid_: Notification (as a term), alert, message
+
 **Group report**:
 A Player's report that a Group is unsafe, not at a public Venue or fake, kept for a moderator; it is about people, unlike a Correction, which is about a Venue's facts.
 _Avoid_: Flag, complaint, Correction
@@ -103,3 +115,29 @@ _Avoid_: Cashback, payout
 **Sponsor**:
 An organization (adaptive sport, health, sports equipment) that pays to reach Players and funds Donations.
 _Avoid_: Advertiser, partner (too vague)
+
+**Source**:
+Where a fact about a Venue comes from: a Player, a Correction, or a public page read by AI, always shown with the fact.
+_Avoid_: reference, citation
+
+### Economy
+
+**Premium**:
+A paid plan for Players ($34.99/year in the demo, no payment taken) that sells convenience: advanced filters, Booking help, group tools and no Sponsored cards. It never locks safety or accessibility information.
+_Avoid_: Pro, subscription plan, paid tier
+
+**Featured Venue**:
+A Venue a Sponsor paid to show in its own labeled slot above the ranked results; it never changes the ranking or grants the Accessible badge.
+_Avoid_: promoted, boosted, sponsored Venue
+
+**Sponsored card**:
+A labeled card from a Sponsor shown in Map results and in Groups for free Players; Premium hides it.
+_Avoid_: banner, advert, promo
+
+**Affiliate link**:
+A labeled link to gear for a sport on the Venue sheet, where Playable may earn a commission.
+_Avoid_: partner link, referral
+
+**Sponsor budget**:
+The money a Sponsor has set aside to fund Donations; each Donation takes $5 from it.
+_Avoid_: wallet, fund pool

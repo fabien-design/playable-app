@@ -1,15 +1,18 @@
-import { Link } from "expo-router";
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Link, router } from "expo-router";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { resetDemo } from "@/data/demo";
 import { useActivePlayer, useDemoCounts } from "@/data/hooks";
+import { usePremium } from "@/data/premium";
 import { usePlayerLocation } from "@/data/location";
 import { getLastMapCenter } from "@/data/mapCenter";
 import { PERSONA_IDS, setActivePlayer, setFavoriteSports, setNeeds, setPlace } from "@/data/players";
 import { PICTOGRAMS, SPORTS } from "@/domain/catalog";
 import { nearestPlaceName } from "@/domain/search";
 import { Button } from "@/ui/components/Button";
+import { AdBanner } from "@/ui/ads/AdBanner";
+import { PremiumTeaser } from "@/ui/components/PremiumTeaser";
 import { Card } from "@/ui/components/Card";
 import { Chip } from "@/ui/components/Chip";
 import { Icon } from "@/ui/components/Icon";
@@ -26,6 +29,7 @@ export default function ProfileScreen() {
   const player = useActivePlayer();
   const counts = useDemoCounts();
   const location = usePlayerLocation();
+  const { isPremium } = usePremium();
 
   const confirmReset = () =>
     Alert.alert("Reset demo?", "This wipes every Check-in, Group, Correction and Donation on this phone and restores the demo data.", [
@@ -46,6 +50,10 @@ export default function ProfileScreen() {
         <Text style={styles.title} accessibilityRole="header">
           Profile
         </Text>
+
+        <PremiumTeaser isPremium={isPremium} onPress={() => router.push("/premium")} />
+
+        <AdBanner />
 
         <Card style={styles.card}>
           <Text style={styles.h2} accessibilityRole="header">
@@ -181,5 +189,6 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: minTouch },
   toggleText: { ...type.body, color: colors.ink, flex: 1 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  premiumRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: minTouch },
   place: { gap: space.sm, paddingVertical: space.xs },
 });

@@ -8,7 +8,8 @@ export type AiCallEntry = {
   at: string; // ISO
   model: string;
   sentence: string;
-  outcome: "ok" | "cache" | "error";
+  /** "backup": Gemini failed and the demo backup answer was used (src/ai/backup.ts). */
+  outcome: "ok" | "cache" | "error" | "backup";
   durationMs: number;
   attempts: number;
   /** Every model called, in order (retry and fallback included). */
@@ -53,7 +54,8 @@ function format(e: LogEntry): string {
     const tried = e.modelsTried && e.modelsTried.length > 1 ? ` · tried ${e.modelsTried.join(" → ")}` : "";
     const flags = [e.redacted ? "personal data removed" : null, e.truncated ? "cut to max length" : null].filter(Boolean).join(", ");
     const head = `[AI] ${e.model} · ${e.outcome}${e.httpStatus ? ` · HTTP ${e.httpStatus}` : ""} · ${e.durationMs} ms · ${e.attempts} attempt(s)${tried}${flags ? ` · ${flags}` : ""}`;
-    const body = e.outcome === "error" ? `error: ${e.error}` : `filters: ${JSON.stringify(e.filters)}`;
+    const body =
+      e.outcome === "error" ? `error: ${e.error}` : e.outcome === "backup" ? `backup data used (${e.error})` : `filters: ${JSON.stringify(e.filters)}`;
     const raw = e.rawAnswer ? `\n     raw: ${e.rawAnswer}` : "";
     return `${head}\n     sentence: "${e.sentence}"\n     ${body}${raw}`;
   }

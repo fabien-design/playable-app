@@ -1,19 +1,22 @@
 // Modal: Start a group at a Venue. Day and time are Boston time, whatever the phone's timezone.
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, Share, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { startGroup } from "@/data/groups";
+import { startGroup, startGroupSeries } from "@/data/groups";
 import { useActivePlayer } from "@/data/hooks";
+import { usePremium } from "@/data/premium";
 import { usePlayerLocation } from "@/data/location";
 import { useVenueView } from "@/data/venues";
 import { getSport, isSportKey, type SportKey } from "@/domain/catalog";
+import { inviteText } from "@/domain/groupSeries";
 import { CAPACITY_RANGE, clockLabel, LEVEL_LABELS, validateNewGroup, type GroupLevel } from "@/domain/groups";
 import { addDaysNY, nyParts, nyToUtc, type NYDate } from "@/domain/time";
 import { Button } from "@/ui/components/Button";
 import { Chip } from "@/ui/components/Chip";
 import { Icon } from "@/ui/components/Icon";
+import { PremiumLock } from "@/ui/components/PremiumLock";
 import { colors, minTouch, radius, space, type } from "@/ui/tokens";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -66,6 +69,9 @@ export default function StartGroupScreen() {
   const [beginner, setBeginner] = useState(params.beginnerFriendly === "1");
   const [adaptive, setAdaptive] = useState(params.adaptive === "1");
   const [tried, setTried] = useState(false);
+  const [repeat, setRepeat] = useState(0);
+  const [seriesErrors, setSeriesErrors] = useState<string[]>([]);
+  const { isPremium } = usePremium();
 
   const days = useMemo(() => Array.from({ length: DAYS_SHOWN }, (_, i) => addDaysNY(now, i)), [now]);
 
@@ -89,10 +95,25 @@ export default function StartGroupScreen() {
   const submit = () => {
     setTried(true);
     if (!player) return;
+    if (isPremium && repeat >= 2) {
+      const rs = startGroupSeries(input, player.id, repeat);
+      if (!rs.ok) {
+        setSeriesErrors(rs.errors);
+        return;
+      }
+      setSeriesErrors([]);
+      Alert.alert("Group series started", `${shownTitle} · ${repeat} weekly sessions from ${dayLabel(day, dayIndex)} · ${clockLabel(new Date(startsAt))}. You're the Organizer.`);
+      router.back();
+      return;
+    }
     const r = startGroup(input, player.id);
     if (!r.ok) return;
     Alert.alert("Group started", `${shownTitle} · ${dayLabel(day, dayIndex)} · ${clockLabel(new Date(startsAt))}. You're the Organizer.`);
     router.back();
+  };
+
+  const share = () => {
+    Share.share({ message: inviteText({ title: shownTitle, venueName: venue.name, startsAt }) }).catch(() => {});
   };
 
   const stepMinute = (delta: number) => setMinute((m) => Math.min(23 * 60 + 30, Math.max(6 * 60, m + delta)));
@@ -176,6 +197,28 @@ export default function StartGroupScreen() {
         <Toggle label="Beginners welcome" value={beginner} onChange={setBeginner} />
         <Toggle label="Adaptive sport" value={adaptive} onChange={setAdaptive} />
 
+        {isPremium ? (
+          <Field label="Repeat weekly">
+            <View style={styles.wrap}>
+              {[0, 2, 3, 4].map((n) => (
+                <Chip key={n} label={n === 0 ? "Off" : `${n} sessions`} icon="repeat" selected={n === repeat} onPress={() => setRepeat(n)} accessibilityLabel={n === 0 ? "Repeat weekly off" : `Repeat weekly, ${n} sessions`} />
+              ))}
+            </View>
+          </Field>
+        ) : (
+          <PremiumLock label="Repeat weekly" onPress={() => router.push("/premium")} />
+        )}
+
+        {seriesErrors.length > 0 ? (
+          <View style={styles.errors} accessibilityLiveRegion="assertive">
+            {seriesErrors.map((e) => (
+              <Text key={e} style={styles.error}>
+                {e}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+
         {tried && errors.length > 0 ? (
           <View style={styles.errors} accessibilityLiveRegion="assertive">
             {errors.map((e) => (
@@ -187,6 +230,12 @@ export default function StartGroupScreen() {
         ) : null}
 
         <Button label="Start group" onPress={submit} />
+        {isPremium ? (
+          <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share invite" style={styles.shareBtn}>
+            <Icon name="share-variant" size={20} color={colors.navy700} />
+            <Text style={styles.shareText}>Share invite</Text>
+          </Pressable>
+        ) : null}
         <Text style={styles.muted}>Public venues only. You’ll be the Organizer and Going.</Text>
       </ScrollView>
     </>
@@ -245,5 +294,7 @@ const styles = StyleSheet.create({
   toggleText: { ...type.body, color: colors.ink, flex: 1 },
   errors: { backgroundColor: colors.noBg, borderRadius: radius.md, padding: space.md, gap: 4 },
   error: { ...type.small, color: colors.noText },
+  shareBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, minHeight: minTouch },
+  shareText: { ...type.body, fontWeight: "700", color: colors.navy700 },
   muted: { ...type.small, color: colors.inkMuted },
 });

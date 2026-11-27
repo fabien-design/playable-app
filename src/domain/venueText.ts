@@ -4,6 +4,7 @@ import type { FieldStatus } from "./confidence";
 import { formatMiles } from "./distance";
 import { formatTime } from "./hours";
 import { nyParts } from "./time";
+import { feeLabel, type VenueFee } from "./venueFee";
 
 export type AccessType = "public" | "booking" | "members";
 type SportFact = { label: string; value: string } | null | undefined;
@@ -17,20 +18,20 @@ export function factShort(fact: SportFact): string | null {
   return `${n[1]} ${n[1] === "1" ? label.replace(/s$/, "") : label}`;
 }
 
-const ACCESS_SHORT: Record<AccessType, string> = { public: "Free", booking: "Booking", members: "Members only" };
+const ACCESS_SHORT: Record<AccessType, string> = { public: "Public", booking: "Booking", members: "Members only" };
 
 export function accessPills(access: AccessType): string[] {
-  if (access === "public") return ["Free", "Public"];
+  if (access === "public") return ["Public"];
   if (access === "booking") return ["Booking required"];
   return ["Members only"];
 }
 
 /** "Basketball · 2 hoops · Free · 0.4 mi" */
 export function venueSubtitle(
-  v: { sports: readonly SportKey[]; sportFact: SportFact; accessType: AccessType },
+  v: { sports: readonly SportKey[]; sportFact: SportFact; accessType: AccessType; fee: VenueFee },
   distanceMi: number | null,
 ): string {
-  return [getSport(v.sports[0]).label, factShort(v.sportFact), ACCESS_SHORT[v.accessType], distanceMi === null ? null : formatMiles(distanceMi)]
+  return [getSport(v.sports[0]).label, factShort(v.sportFact), v.fee === "unknown" ? ACCESS_SHORT[v.accessType] : feeLabel(v.fee), distanceMi === null ? null : formatMiles(distanceMi)]
     .filter(Boolean)
     .join(" · ");
 }
@@ -62,6 +63,7 @@ export function statusSourceText(s: FieldStatus, now: Date): string {
     const days = Math.floor((now.getTime() - new Date(s.lastConfirmedAt).getTime()) / 86_400_000);
     return `Confirmed by players ${daysText(days)}`;
   }
+  if (s.topSource === "ai") return s.topSourceName ? `Estimated by AI from ${s.topSourceName}` : "Estimated by AI";
   return `Estimated from ${SOURCE_NAME[s.topSource ?? ""] ?? "other sources"}`;
 }
 

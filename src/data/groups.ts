@@ -1,18 +1,21 @@
 // Groups and Events: repository functions and live hooks. Rules live in src/domain/groups.ts.
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne, notInArray } from "drizzle-orm";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { randomUUID } from "expo-crypto";
 import { useMemo } from "react";
 
 import { db } from "@/db/client";
-import { events, groupMembers, groupReports, groups, players, venues, type Event, type Group } from "@/db/schema";
+import { events, groupMembers, groupReports, groups, notices, players, venues, type Event, type Group } from "@/db/schema";
 import type { SportKey } from "@/domain/catalog";
 import { haversineMi, type LatLng } from "@/domain/distance";
+import { weeklySeries } from "@/domain/groupSeries";
+import { groupNotices, type GroupChange } from "@/domain/groupNotices";
 import {
   buttonFor,
   goingCount,
   joinDecision,
   leaveDecision,
+  organizerLeaveDecision,
   playerState,
   validateNewGroup,
   type GroupButton,
@@ -121,6 +124,27 @@ export function useEventViews(origin: LatLng, opts: { venueId?: string } = {}): 
 
 // ---- Actions ----
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Stores the Notices for a change; members are read after the change. */
+function tellMembers(tx: Tx, g: Group, change: GroupChange, now: Date): void {
+  const members = tx.select().from(groupMembers).where(eq(groupMembers.groupId, g.id)).all();
+  const nameRows = tx.select({ id: players.id, name: players.name }).from(players).all();
+  const names = new Map(nameRows.map((p) => [p.id, p.name]));
+  const list = groupNotices(change, {
+    groupTitle: g.title,
+    organizerId: g.organizerId,
+    capacity: g.capacity,
+    members,
+    name: (id) => names.get(id) ?? "A Player",
+  });
+  for (const n of list) {
+    tx.insert(notices)
+      .values({ id: randomUUID(), playerId: n.playerId, groupId: g.id, venueId: g.venueId, kind: n.kind, title: n.title, body: n.body, read: false, createdAt: now.toISOString() })
+      .run();
+  }
+}
+
 function loadGroup(groupId: string) {
   const g = db.select().from(groups).where(eq(groups.id, groupId)).get();
   const members = db.select().from(groupMembers).where(eq(groupMembers.groupId, groupId)).all();
@@ -136,21 +160,47 @@ export function joinGroup(groupId: string, playerId: string, now = new Date()): 
     const d = joinDecision(g, members, playerId, now);
     if (!d.ok) return d;
     tx.insert(groupMembers).values({ id: randomUUID(), groupId, playerId, status: d.status, joinedAt: now.toISOString() }).run();
+    tellMembers(tx, g, { kind: "joined", actorId: playerId, status: d.status }, now);
     return { ok: true as const, status: d.status };
   });
 }
 
-/** Leave: the first Player on the Waitlist gets the freed place. */
-export function leaveGroup(groupId: string, playerId: string): Result<{ promotedPlayerId: string | null }> {
+/**
+ * Leave: the first Player on the Waitlist gets the freed place. When the Organizer leaves, the earliest
+ * Going member becomes the Organizer, or the Group is dissolved if fewer than 2 would be left (ADR-0025).
+ */
+export function leaveGroup(
+  groupId: string,
+  playerId: string,
+  now = new Date(),
+): Result<{ promotedPlayerId: string | null; dissolved?: boolean; newOrganizerId?: string | null }> {
   return db.transaction((tx) => {
     const g = tx.select().from(groups).where(eq(groups.id, groupId)).get();
     if (!g) return { ok: false as const, error: "This Group no longer exists." };
     const members = tx.select().from(groupMembers).where(eq(groupMembers.groupId, groupId)).all();
+    const playerOf = (memberId: string | null) => (memberId ? (members.find((x) => x.id === memberId)?.playerId ?? null) : null);
+
+    if (playerId === g.organizerId) {
+      const o = organizerLeaveDecision(g, members);
+      if (!o.ok) return o;
+      tx.delete(groupMembers).where(eq(groupMembers.id, o.removeId)).run();
+      if (o.dissolve) {
+        tx.update(groups).set({ cancelled: true }).where(eq(groups.id, groupId)).run();
+      } else {
+        if (o.promoteId) tx.update(groupMembers).set({ status: "going" }).where(eq(groupMembers.id, o.promoteId)).run();
+        tx.update(groups).set({ organizerId: o.newOrganizerId as string }).where(eq(groups.id, groupId)).run();
+      }
+      const promoted = playerOf(o.promoteId);
+      tellMembers(tx, g, { kind: "organizerLeft", actorId: playerId, newOrganizerId: o.newOrganizerId, promotedId: promoted }, now);
+      return { ok: true as const, promotedPlayerId: promoted, dissolved: o.dissolve, newOrganizerId: o.newOrganizerId };
+    }
+
     const d = leaveDecision(g, members, playerId);
     if (!d.ok) return d;
     tx.delete(groupMembers).where(eq(groupMembers.id, d.removeId)).run();
     if (d.promoteId) tx.update(groupMembers).set({ status: "going" }).where(eq(groupMembers.id, d.promoteId)).run();
-    const promoted = d.promoteId ? (members.find((x) => x.id === d.promoteId)?.playerId ?? null) : null;
+    const promoted = playerOf(d.promoteId);
+    tellMembers(tx, g, { kind: "left", actorId: playerId, promotedId: promoted }, now);
     return { ok: true as const, promotedPlayerId: promoted };
   });
 }
@@ -162,42 +212,74 @@ export type StartGroupInput = NewGroupInput & {
   adaptive: boolean;
 };
 
+
+function insertGroupWithOrganizer(tx: Tx, input: StartGroupInput, organizerId: string, now: Date): string {
+  const id = randomUUID();
+  tx.insert(groups)
+    .values({
+      id,
+      venueId: input.venueId,
+      organizerId,
+      sport: input.sport,
+      title: input.title.trim(),
+      startsAt: input.startsAt,
+      durationMin: input.durationMin,
+      capacity: input.capacity,
+      level: input.level,
+      beginnerFriendly: input.beginnerFriendly,
+      adaptive: input.adaptive,
+      cancelled: false,
+      createdAt: now.toISOString(),
+    })
+    .run();
+  tx.insert(groupMembers).values({ id: randomUUID(), groupId: id, playerId: organizerId, status: "going", joinedAt: now.toISOString() }).run();
+  return id;
+}
+
 /** Start a group: validated, the Organizer is Going. */
 export function startGroup(input: StartGroupInput, organizerId: string, now = new Date()): { ok: true; id: string } | { ok: false; errors: string[] } {
   const venue = db.select().from(venues).where(eq(venues.id, input.venueId)).get();
   if (!venue) return { ok: false, errors: ["This Venue no longer exists."] };
   const errors = validateNewGroup(input, venue, now);
   if (errors.length) return { ok: false, errors };
-  const id = randomUUID();
-  db.transaction((tx) => {
-    tx.insert(groups)
-      .values({
-        id,
-        venueId: input.venueId,
-        organizerId,
-        sport: input.sport,
-        title: input.title.trim(),
-        startsAt: input.startsAt,
-        durationMin: input.durationMin,
-        capacity: input.capacity,
-        level: input.level,
-        beginnerFriendly: input.beginnerFriendly,
-        adaptive: input.adaptive,
-        cancelled: false,
-        createdAt: now.toISOString(),
-      })
-      .run();
-    tx.insert(groupMembers).values({ id: randomUUID(), groupId: id, playerId: organizerId, status: "going", joinedAt: now.toISOString() }).run();
-  });
+  const id = db.transaction((tx) => insertGroupWithOrganizer(tx, input, organizerId, now));
   return { ok: true, id };
 }
 
-/** Cancel: Organizer only. */
-export function cancelGroup(groupId: string, playerId: string): Result {
+/** Premium: `count` weekly sessions, every one validated, all-or-nothing. */
+export function startGroupSeries(
+  input: StartGroupInput,
+  organizerId: string,
+  count: number,
+  now = new Date(),
+): { ok: true; ids: string[] } | { ok: false; errors: string[] } {
+  const venue = db.select().from(venues).where(eq(venues.id, input.venueId)).get();
+  if (!venue) return { ok: false, errors: ["This Venue no longer exists."] };
+  let starts: string[];
+  try {
+    starts = weeklySeries(input.startsAt, count);
+  } catch {
+    return { ok: false, errors: ["Choose 2 to 4 sessions."] };
+  }
+  const sessions = starts.map((startsAt) => ({ ...input, startsAt }));
+  const errors: string[] = [];
+  sessions.forEach((s, i) => {
+    for (const e of validateNewGroup(s, venue, now)) errors.push(i === 0 ? e : `Session ${i + 1}: ${e}`);
+  });
+  if (errors.length) return { ok: false, errors };
+  const ids = db.transaction((tx) => sessions.map((s) => insertGroupWithOrganizer(tx, s, organizerId, now)));
+  return { ok: true, ids };
+}
+
+/** Cancel: Organizer only. Every member is told. */
+export function cancelGroup(groupId: string, playerId: string, now = new Date()): Result {
   const { g } = loadGroup(groupId);
   if (!g) return { ok: false, error: "This Group no longer exists." };
   if (g.organizerId !== playerId) return { ok: false, error: "Only the Organizer can cancel this Group." };
-  db.update(groups).set({ cancelled: true }).where(eq(groups.id, groupId)).run();
+  db.transaction((tx) => {
+    tx.update(groups).set({ cancelled: true }).where(eq(groups.id, groupId)).run();
+    tellMembers(tx, g, { kind: "cancelled", actorId: playerId }, now);
+  });
   return { ok: true };
 }
 
@@ -234,4 +316,35 @@ export function eventPrefill(e: { venueId: string; sport: SportKey; startsAt: st
     beginnerFriendly: e.beginnerFriendly ? "1" : "0",
     adaptive: e.adaptive ? "1" : "0",
   };
+}
+
+export type DemoChange = "someoneJoins" | "someoneLeaves" | "organizerLeaves" | "organizerCancels";
+
+/** Demo only: another Player changes this Group, so the active Player receives the Notices. */
+export function simulateGroupChange(groupId: string, activePlayerId: string, what: DemoChange): Result<{ message: string }> {
+  const { g, members } = loadGroup(groupId);
+  if (!g) return { ok: false, error: "This Group no longer exists." };
+  switch (what) {
+    case "someoneJoins": {
+      const inGroup = members.map((m) => m.playerId);
+      const other = db.select().from(players).where(notInArray(players.id, [...inGroup, activePlayerId])).get();
+      if (!other) return { ok: false, error: "No other Player can join." };
+      const r = joinGroup(groupId, other.id);
+      return r.ok ? { ok: true, message: `${other.name} joined.` } : r;
+    }
+    case "someoneLeaves": {
+      const r = devSomeoneLeaves(groupId, activePlayerId);
+      return r.ok ? { ok: true, message: "A member left." } : r;
+    }
+    case "organizerLeaves": {
+      if (g.organizerId === activePlayerId) return { ok: false, error: "You're the Organizer: use Leave." };
+      const r = leaveGroup(groupId, g.organizerId);
+      return r.ok ? { ok: true, message: r.dissolved ? "The Organizer left: the Group was dissolved." : "The Organizer left and handed over." } : r;
+    }
+    case "organizerCancels": {
+      if (g.organizerId === activePlayerId) return { ok: false, error: "You're the Organizer: use Cancel group." };
+      const r = cancelGroup(groupId, g.organizerId);
+      return r.ok ? { ok: true, message: "The Organizer cancelled the Group." } : r;
+    }
+  }
 }

@@ -4,7 +4,6 @@ import { addDaysNY, nyParts, nyToUtc } from "@/domain/time";
 
 import type { GroupLevel, NewGroup, NewGroupMember, NewVenue } from "../schema";
 import { BACKGROUND_IDS } from "./players";
-import { COMMUNITY_GYM_ID, EASTSIDE_TURF_ID, RIVERSIDE_ID } from "./venues";
 
 type GroupSpec = {
   id: string;
@@ -61,72 +60,32 @@ const LEVELS: GroupLevel[] = ["all", "beginner", "level1", "level2", "level3"];
 const HOURS_TODAY = [18, 19, 20];
 const HOURS_LATER = [7, 10, 12, 17, 18, 19];
 
-function specs(venues: NewVenue[], now: Date): GroupSpec[] {
+function specs(venues: NewVenue[]): GroupSpec[] {
   const fixed: GroupSpec[] = [
-    {
-      id: "group_riverside_pickup",
-      venueId: RIVERSIDE_ID,
-      sport: "basketball",
-      title: "Pick-up basketball",
-      dayOffset: 0,
-      hour: 18,
-      durationMin: 90,
-      capacity: 10,
-      going: 7,
-      beginnerFriendly: true,
-    },
-    {
-      id: "group_community_gym_wheelchair",
-      venueId: COMMUNITY_GYM_ID,
-      sport: "wheelchair_basketball",
-      title: "Wheelchair basketball",
-      dayOffset: daysUntilSaturday(now),
-      hour: 10,
-      durationMin: 120,
-      capacity: 12,
-      going: 9,
-      adaptive: true,
-    },
-    {
-      id: "group_eastside_soccer",
-      venueId: EASTSIDE_TURF_ID,
-      sport: "soccer",
-      title: "Soccer 7v7",
-      dayOffset: 1,
-      hour: 19,
-      durationMin: 90,
-      capacity: 14,
-      going: 14, // full: Join becomes Waitlist
-      level: "level2",
-    },
+    { id: "group_common_pickup", venueId: "boston-common", sport: "basketball", title: "Pick-up basketball", dayOffset: 0, hour: 18, durationMin: 90, capacity: 10, going: 7, beginnerFriendly: true },
+    { id: "group_franklin_soccer", venueId: "franklin-park", sport: "soccer", title: "Soccer 7v7", dayOffset: 1, hour: 19, durationMin: 90, capacity: 14, going: 14, level: "level2" },
   ];
-
-  // 22 more, spread over the other Venues and the next 10 days (deterministic).
-  const others = venues.filter((v) => ![RIVERSIDE_ID, COMMUNITY_GYM_ID, EASTSIDE_TURF_ID].includes(v.id));
   const generated: GroupSpec[] = [];
-  for (let i = 0; i < 22; i++) {
-    const venue = others[(i * 7) % others.length];
+  for (let i = 0; i < 18; i++) {
+    const venue = venues[(i * 5) % venues.length];
     const sport = venue.sports[i % venue.sports.length];
-    const dayOffset = i % 10;
-    const hours = dayOffset === 0 ? HOURS_TODAY : HOURS_LATER;
     const capacity = CAPACITY[sport];
     const full = i % 6 === 5;
-    const adaptive = sport === "wheelchair_basketball" || sport === "boccia";
-    const level = adaptive ? "all" : LEVELS[i % LEVELS.length];
+    const level = LEVELS[i % LEVELS.length];
     generated.push({
-      id: `group_${i + 1}_${venue.id.replace("venue_", "")}`,
+      id: `group_${i + 1}_${venue.id}`,
       venueId: venue.id,
       sport,
       title: TITLES[sport],
-      dayOffset,
-      hour: hours[i % hours.length],
+      dayOffset: 1 + (i % 9),
+      hour: HOURS_LATER[i % HOURS_LATER.length],
       minute: i % 3 === 0 ? 30 : 0,
       durationMin: [60, 90, 120][i % 3],
       capacity,
       going: full ? capacity : 1 + ((i * 5) % (capacity - 1)),
       level,
       beginnerFriendly: level === "beginner" || (level === "all" && i % 2 === 0),
-      adaptive,
+      adaptive: false,
     });
   }
   return [...fixed, ...generated];
@@ -137,7 +96,7 @@ export function buildGroups(venues: NewVenue[], now: Date): { groups: NewGroup[]
   const members: NewGroupMember[] = [];
   const createdAt = new Date(now.getTime() - 2 * 86_400_000).toISOString();
 
-  specs(venues, now).forEach((s, gi) => {
+  specs(venues).forEach((s, gi) => {
     const date = addDaysNY(now, s.dayOffset);
     const startsAt = nyToUtc(date.year, date.month, date.day, s.hour, s.minute ?? 0).toISOString();
     // Background Players only, so Alex and Maya can still Join in the demo.

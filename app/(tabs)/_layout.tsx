@@ -1,9 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import type { ComponentProps } from "react";
+import { View } from "react-native";
 import type { ColorValue } from "react-native";
 
 import { useActivePlayer } from "@/data/hooks";
+import { useUnreadNoticeCount } from "@/data/notices";
+import { AddTabButton } from "@/ui/components/AddTabButton";
 import { colors } from "@/ui/tokens";
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
@@ -17,6 +20,8 @@ function tabIcon(name: IconName) {
 
 export default function TabsLayout() {
   const player = useActivePlayer();
+  const router = useRouter();
+  const unread = useUnreadNoticeCount(player?.id ?? null);
   return (
     <Tabs
       screenOptions={{
@@ -32,7 +37,26 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="groups"
-        options={{ title: "Groups", tabBarAccessibilityLabel: "Groups", tabBarIcon: tabIcon("account-group") }}
+        options={{
+          title: "Groups",
+          tabBarAccessibilityLabel: unread > 0 ? `Groups, ${unread} new notices` : "Groups",
+          tabBarIcon: tabIcon("account-group"),
+          tabBarBadge: unread > 0 ? unread : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.no, color: colors.white, fontSize: 10 },
+        }}
+      />
+      <Tabs.Screen
+        name="add"
+        listeners={{ tabPress: (e) => e.preventDefault() }}
+        options={{
+          title: "Add",
+          tabBarAccessibilityLabel: "Add a Venue from a source",
+          tabBarButton: () => (
+            <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+              <AddTabButton onPress={() => router.push("/source/new")} />
+            </View>
+          ),
+        }}
       />
       <Tabs.Screen
         name="give"

@@ -6,9 +6,12 @@ import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-or
 import type { FieldKey, ObservationValue, PictogramKey, SportKey } from "@/domain/catalog";
 import type { ObservationSource } from "@/domain/confidence";
 import type { GroupLevel, MemberStatus } from "@/domain/groups";
+import type { NoticeKind } from "@/domain/groupNotices";
+import type { SuggestionKind } from "@/domain/venueSuggestions";
+import type { VenueFee } from "@/domain/venueFee";
 import type { AccessType } from "@/domain/venueText";
 
-export type { AccessType };
+export type { AccessType, VenueFee };
 export type Illustration = "basketball_court" | "tennis_court" | "field" | "track" | "pool" | "gym";
 export type { ObservationSource };
 export type CorrectionKind = "hours" | "accessibility" | "outdated";
@@ -30,6 +33,7 @@ export const players = sqliteTable("players", {
   workLng: real("work_lng"),
   points: integer("points").notNull().default(0),
   isActive: bool("is_active").notNull().default(false),
+  premiumSince: text("premium_since"),
 });
 
 export const venues = sqliteTable("venues", {
@@ -41,6 +45,7 @@ export const venues = sqliteTable("venues", {
   city: text("city").notNull(),
   neighborhood: text("neighborhood").notNull(),
   accessType: text("access_type").$type<AccessType>().notNull(),
+  fee: text("fee").$type<VenueFee>().notNull().default("unknown"),
   indoor: bool("indoor").notNull().default(false),
   surfaceLabel: text("surface_label"),
   sportFact: text("sport_fact", { mode: "json" }).$type<SportFact>(),
@@ -62,6 +67,9 @@ export const observations = sqliteTable(
     playerId: text("player_id").references(() => players.id, { onDelete: "set null" }),
     checkinId: text("checkin_id").references(() => checkins.id, { onDelete: "set null" }),
     observedAt: text("observed_at").notNull(),
+    sourceUrl: text("source_url"),
+    sourceName: text("source_name"),
+    quote: text("quote"),
   },
   (t) => [index("observations_venue_field_idx").on(t.venueId, t.field)],
 );
@@ -185,6 +193,43 @@ export const charities = sqliteTable("charities", {
   description: text("description").notNull(),
 });
 
+export const sponsors = sqliteTable("sponsors", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  kind: text("kind").$type<"adaptive" | "health" | "equipment">().notNull(),
+  donationBudgetUsd: integer("donation_budget_usd").notNull(),
+  donatedUsd: integer("donated_usd").notNull().default(0),
+});
+
+export const featuredListings = sqliteTable("featured_listings", {
+  id: text("id").primaryKey(),
+  venueId: text("venue_id")
+    .notNull()
+    .references(() => venues.id, { onDelete: "cascade" }),
+  sponsorId: text("sponsor_id")
+    .notNull()
+    .references(() => sponsors.id, { onDelete: "cascade" }),
+  label: text("label").notNull(),
+});
+
+export const sponsoredCards = sqliteTable("sponsored_cards", {
+  id: text("id").primaryKey(),
+  sponsorId: text("sponsor_id")
+    .notNull()
+    .references(() => sponsors.id, { onDelete: "cascade" }),
+  sport: text("sport"),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+});
+
+export const affiliateOffers = sqliteTable("affiliate_offers", {
+  id: text("id").primaryKey(),
+  sport: text("sport").notNull(),
+  shop: text("shop").notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+});
+
 export const donations = sqliteTable("donations", {
   id: text("id").primaryKey(),
   playerId: text("player_id")
@@ -196,8 +241,47 @@ export const donations = sqliteTable("donations", {
   points: integer("points").notNull(),
   amountUsd: integer("amount_usd").notNull(),
   sponsorName: text("sponsor_name").notNull(),
+  sponsorId: text("sponsor_id").references(() => sponsors.id),
   createdAt: text("created_at").notNull(),
 });
+
+/** Something that changed in a Group, told to one Player (ADR-0025). Kept on the phone, read in Notices. */
+export const notices = sqliteTable(
+  "notices",
+  {
+    id: text("id").primaryKey(),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    groupId: text("group_id").references(() => groups.id, { onDelete: "set null" }),
+    venueId: text("venue_id"),
+    kind: text("kind").$type<NoticeKind>().notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    read: bool("read").notNull().default(false),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("notices_player_created_idx").on(t.playerId, t.createdAt)],
+);
+
+/** A Player's suggestion for a Venue: a link (official page, club, listing) or a better pin spot. Shown at once on this phone. */
+export const venueSuggestions = sqliteTable(
+  "venue_suggestions",
+  {
+    id: text("id").primaryKey(),
+    venueId: text("venue_id").notNull(),
+    playerId: text("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<SuggestionKind>().notNull(),
+    url: text("url"),
+    label: text("label"),
+    lat: real("lat"),
+    lng: real("lng"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("venue_suggestions_venue_idx").on(t.venueId)],
+);
 
 export type Player = typeof players.$inferSelect;
 export type NewPlayer = typeof players.$inferInsert;
@@ -218,3 +302,10 @@ export type Charity = typeof charities.$inferSelect;
 export type NewCharity = typeof charities.$inferInsert;
 export type Donation = typeof donations.$inferSelect;
 export type GroupReport = typeof groupReports.$inferSelect;
+export type Sponsor = typeof sponsors.$inferSelect;
+export type NewSponsor = typeof sponsors.$inferInsert;
+export type FeaturedListing = typeof featuredListings.$inferSelect;
+export type SponsoredCard = typeof sponsoredCards.$inferSelect;
+export type AffiliateOffer = typeof affiliateOffers.$inferSelect;
+export type Notice = typeof notices.$inferSelect;
+export type VenueSuggestion = typeof venueSuggestions.$inferSelect;

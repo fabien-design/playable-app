@@ -8,11 +8,17 @@ import { eventPrefill, REPORT_REASONS, useEventViews, useGroupViews } from "@/da
 import { useActivePlayer } from "@/data/hooks";
 import { useVenueCorrections } from "@/data/corrections";
 import { usePlayerLocation } from "@/data/location";
+import { usePremium } from "@/data/premium";
+import { useAffiliateOffer, useFeaturedFor } from "@/data/sponsored";
 import { useNow, useVenueView } from "@/data/venues";
-import { getSport, PICTOGRAM_KEYS, type PictogramKey } from "@/domain/catalog";
+import { getSport, isSportKey, PICTOGRAM_KEYS, type PictogramKey } from "@/domain/catalog";
 import { hoursToday } from "@/domain/hours";
+import { venueSpeechText } from "@/domain/speech";
 import { latestOutdated, outdatedLabel } from "@/domain/corrections";
+import { feeIcon, feeLabel } from "@/domain/venueFee";
 import { accessPills, HOURS_DOUBT_TEXT, hoursMayBeWrong } from "@/domain/venueText";
+import { AffiliateCard } from "@/ui/components/AffiliateCard";
+import { BookingHelp } from "@/ui/components/BookingHelp";
 import { Button } from "@/ui/components/Button";
 import { ConfidenceBar } from "@/ui/components/ConfidenceBar";
 import { EventCard } from "@/ui/components/EventCard";
@@ -20,10 +26,12 @@ import { GroupCard } from "@/ui/components/GroupCard";
 import { Icon } from "@/ui/components/Icon";
 import { Pictogram } from "@/ui/components/Pictogram";
 import { PictogramDetailSheet } from "@/ui/components/PictogramDetailSheet";
+import { ReadAloudButton } from "@/ui/components/ReadAloudButton";
 import { ReportSheet } from "@/ui/components/ReportSheet";
 import { Pill } from "@/ui/components/Pill";
 import { StateLegend } from "@/ui/components/StateLegend";
 import { VenueIllustration } from "@/ui/components/VenueIllustration";
+import { VenueLinks } from "@/ui/components/VenueLinks";
 import { colors, minTouch, radius, space, type } from "@/ui/tokens";
 import { useGroupActions } from "@/ui/useGroupActions";
 
@@ -42,6 +50,9 @@ export default function VenueSheetScreen() {
   const venueEvents = useEventViews(location.origin, { venueId: id });
   const actions = useGroupActions(player?.id ?? null);
   const outdated = latestOutdated(useVenueCorrections(id), now);
+  const { isPremium } = usePremium();
+  const featured = useFeaturedFor(id ? [id] : []);
+  const affiliate = useAffiliateOffer(venue?.sports[0] ?? "");
 
   if (!venue) {
     return (
@@ -78,6 +89,13 @@ export default function VenueSheetScreen() {
             </View>
           ) : null}
 
+          {featured ? (
+            <View style={styles.featured} accessible accessibilityLabel="Featured">
+              <Icon name="star-circle-outline" size={18} color={colors.navy700} />
+              <Text style={styles.featuredText}>Featured</Text>
+            </View>
+          ) : null}
+
           <View style={styles.pills}>
             {venue.sports.map((k) => (
               <Pill key={k} label={getSport(k).label} />
@@ -85,6 +103,7 @@ export default function VenueSheetScreen() {
             {accessPills(venue.accessType).map((label) => (
               <Pill key={label} label={label} />
             ))}
+            <Pill label={feeLabel(venue.fee)} icon={feeIcon(venue.fee)} />
             {venue.open.open !== null ? <Pill label={venue.open.label} variant={venue.open.open ? "open" : "info"} /> : null}
           </View>
 
@@ -100,6 +119,9 @@ export default function VenueSheetScreen() {
             </Text>
             <StateLegend />
           </View>
+          <ReadAloudButton
+            text={venueSpeechText({ name: venue.name, pictograms: s.pictograms, lastConfirmedDaysAgo: s.lastConfirmedDaysAgo })}
+          />
 
           <View style={styles.grid}>
             {PICTOGRAM_KEYS.map((k) => (
@@ -115,6 +137,15 @@ export default function VenueSheetScreen() {
           </View>
 
           <ConfidenceBar segments={s.segments} lastConfirmedDaysAgo={s.lastConfirmedDaysAgo} playerCount={s.playerCount} />
+
+          <VenueLinks venue={venue} playerId={player?.id ?? null} />
+
+          <BookingHelp accessType={venue.accessType} isPremium={isPremium} onLockedPress={() => router.push("/premium" as never)} />
+
+          <AffiliateCard
+            offer={affiliate ? { sportLabel: isSportKey(affiliate.sport) ? getSport(affiliate.sport).label : affiliate.sport, shop: affiliate.shop, title: affiliate.title, body: affiliate.body } : null}
+            onPress={() => Alert.alert("Demo only", "This shop is fictional and there is no real link. In the real app, Playable may earn a commission on purchases.")}
+          />
 
           <View style={styles.buttons}>
             <View style={styles.button}>
@@ -142,6 +173,7 @@ export default function VenueSheetScreen() {
               onCancel={() => actions.cancel(g)}
               onReport={() => actions.setReporting(g)}
               onDevLeave={__DEV__ ? () => actions.devLeave(g) : undefined}
+              onSimulate={__DEV__ ? () => actions.simulate(g) : undefined}
             />
           ))}
           {venue.accessType !== "members" ? (
@@ -199,6 +231,7 @@ export default function VenueSheetScreen() {
         pictogram={detail}
         status={detail ? s.pictograms[detail] : null}
         now={now}
+        venueId={id}
         onClose={() => setDetail(null)}
       />
     </View>
@@ -244,6 +277,8 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   name: { ...type.h1, color: colors.ink },
+  featured: { flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 32 },
+  featuredText: { ...type.small, fontWeight: "700", color: colors.navy700 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   facts: {
     flexDirection: "row",
@@ -266,8 +301,8 @@ const styles = StyleSheet.create({
   h2: { ...type.h2, color: colors.ink },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: space.lg },
   cell: { width: "25%", alignItems: "center", paddingHorizontal: 2 },
-  buttons: { flexDirection: "row", gap: space.md },
-  button: { flex: 1 },
+  buttons: { flexDirection: "column", gap: space.sm },
+  button: { alignSelf: "stretch" },
   body: { ...type.body, color: colors.inkMuted },
   headerButtons: { position: "absolute", left: space.lg, right: space.lg, flexDirection: "row", justifyContent: "space-between" },
   headerRight: { flexDirection: "row", gap: space.sm },
