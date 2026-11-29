@@ -36,8 +36,18 @@
         }
       ],
       "expo-sqlite",
-      ["expo-audio", { "microphonePermission": "Playable uses the microphone only when you tap the mic to speak your search." }],
-      ["expo-image-picker", { "photosPermission": "Playable reads a photo you choose to extract Venue facts." }],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Playable uses the microphone only when you tap the mic to speak your search."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Playable reads a photo you choose to extract Venue facts."
+        }
+      ],
       [
         "expo-location",
         {
@@ -48,6 +58,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "b7dce204-cea4-4d8d-9abf-a3c000a2bad5"
+      }
+    },
+    "owner": "ericescen2"
   }
 }

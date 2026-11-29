@@ -50,3 +50,9 @@ Filters drawer (Price aligned, scrolls, bottom padding), Groups search + level f
 - Gemini free tier. Sub-agents: Sonnet low effort, Haiku for easy checks.
 - No AI attribution in commits or PRs. Never run `git config`. The user merges to `main`.
 - Workflow: task-graph skill v2 (ADR-0013). Skill file: `C:\Users\fabie\Downloads\fabien-graph-engineering-skill.fixed.md` (not yet installed globally).
+
+## Android APK (2026-11-29, branch `chore/android-build`, ADR-0027)
+
+- `eas.json` profile `preview` builds an installable APK: `eas build -p android --profile preview`. iOS coworkers keep using Expo Go.
+- EAS project `b7dce204-…` under account `ericescen2` (linked in `app.json`).
+- Build env vars live in EAS (`preview` environment), not in `.env`: Gemini, Supabase URL + publishable key, `GOOGLE_MAPS_ANDROID_API_KEY`. Never `SUPABASE_SECRET_KEY`.
