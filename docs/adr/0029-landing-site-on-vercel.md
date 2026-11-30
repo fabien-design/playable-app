@@ -9,6 +9,7 @@ Date: 2026-11-30. Status: accepted. Builds on ADR-0027 (Android APK with EAS) an
 - The download buttons point to the EAS artifact URL of the latest preview build. After a new `eas build -p android --profile preview`, replace the URL in `site/index.html` (nav, hero, close and phone bar).
 - The iPhone button leads to the FAQ answer "Is there an iPhone app?": not on the App Store yet; testers use Expo Go. No Apple badge or App Store look.
 - Built with the taste-skill kit (`design-taste-frontend`); only the 18 kit files the page loads are kept in `site/assets`.
+- Visuals are the team's phone mock-ups (`Sport_Near_Me_Mockups.pdf`) exported to `site/img/` as WebP (160, 320 and 640 px wide); the logo and favicon are the app icon from `assets/brand/app-icon.svg`.
 
 ## Consequences
 

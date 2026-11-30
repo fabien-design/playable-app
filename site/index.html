@@ -38,7 +38,6 @@
   --display-tracking-xl: -0.04em;
 }
 </style>
-<link rel="stylesheet" href="assets/ui/base.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -46,130 +45,46 @@
 <link rel="modulepreload" href="assets/moments/lib.js">
 <link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
 <link rel="stylesheet" href="assets/moments/pinned-chapters/moment.css">
-<!-- page CSS: only what sits inside the drawn app screens (the app's own tokens from src/ui/tokens.ts) -->
+<!-- page CSS: only what sits inside the visuals: the app's own phone screens (img/, from the team's mock-ups) -->
 <style>
-  .ui { --fx-bg: #ffffff; --fx-ink: #1c2432; --fx-muted: #5b6878; --fx-accent: #1e5c8d; --fx-accent-ink: #ffffff; --ui-font: var(--font-text);
-        --sn-navy: #1e5c8d; --sn-navy-9: #0b2a45; --sn-navy-1: #e4edf5; --sn-yes: #2f7a4d; --sn-yes-bg: #e4f1e8;
-        --sn-part: #c96a1b; --sn-part-t: #9a4e12; --sn-part-bg: #fbebdd; --sn-no: #a54536; --sn-no-bg: #f6e1dd;
-        --sn-unv: #8a96a3; --sn-unv-t: #5f6b78; --sn-unv-bg: #eef1f4; --sn-orange: #d37325; font-family: var(--font-text); }
-  .ui svg.i { width: 1em; height: 1em; fill: currentColor; flex: none; }
-  .sn-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--sn-navy-1); color: var(--sn-navy-9); font-size: 12px; font-weight: 500; white-space: nowrap; }
-  .sn-pill--open { background: var(--sn-yes-bg); color: var(--sn-yes); }
-  .sn-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; }
-  .sn-btn--p { background: var(--sn-navy); color: #fff; }
-  .sn-btn--s { background: #e0e4e8; color: var(--u-ink); }
-  .sn-meta { color: var(--u-muted); font-size: 12px; }
-
-  /* hero window: the search exchange */
-  .sn-win { display: grid; grid-template-rows: auto 1fr; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); overflow: hidden; color: var(--u-ink); font-size: 13px; }
-  .sn-win__bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--u-line); color: var(--u-muted); font-size: 12px; }
-  .sn-win__bar b { color: var(--u-ink); font-weight: 500; }
-  .sn-win__bar .sp { flex: 1; }
-  .sn-win__body { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 0; }
-  .sn-list { border-right: 1px solid var(--u-line); padding: 8px; display: grid; align-content: start; gap: 2px; }
-  .sn-list__row { display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 10px; padding: 8px; border-radius: 8px; }
-  .sn-list__row.is-on { background: var(--sn-navy-1); }
-  .sn-list__pin { grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; background: var(--sn-navy); color: #fff; display: grid; place-items: center; font-size: 15px; }
-  .sn-list__row.is-on .sn-list__pin { background: var(--sn-orange); }
-  .sn-list__row b { font-weight: 500; }
-  .sn-ask { padding: 16px 20px; display: grid; gap: 10px; align-content: start; }
-  .sn-q { justify-self: end; max-width: 85%; background: var(--sn-navy); color: #fff; padding: 9px 14px; border-radius: 16px 16px 4px 16px; }
-  .sn-tool { display: inline-flex; align-items: center; gap: 6px; color: var(--u-muted); font-size: 12px; }
-  .sn-tool svg.i { color: var(--sn-navy); font-size: 14px; }
-  .sn-ans { max-width: 92%; background: var(--u-fill); border: 1px solid var(--u-line); padding: 10px 14px; border-radius: 16px 16px 16px 4px; line-height: 1.5; }
-  .sn-ans b { font-weight: 500; }
-  .sn-acts { display: flex; gap: 8px; }
-  @media (max-width: 1023px) { .sn-win__body { grid-template-columns: minmax(0, 1fr); } .sn-list { display: none; } }
-  @media (max-width: 639px) { .sn-win__bar .sn-hide-sm, .sn-tool, .sn-acts { display: none; } .sn-ask { padding: 12px; } }
-
-  /* app frame: results list beside the Venue sheet */
-  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
-  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
-  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-  @media (max-width: 1023px) {
-    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .app > .app__pane--list { max-height: 252px; }
-    .app > .app__pane--list::after { display: none; }
-    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
-  }
-  @media (max-width: 639px) { .app.ui { grid-template-rows: minmax(0, 1fr); } .app > .app__pane--list { display: none; } .app > .app__pane + .app__pane { border-top: 0; } }
-  .sn-res { font-size: 13px; color: var(--u-ink); }
-  .sn-res__head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--u-line); }
-  .sn-res__search { flex: 1; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--u-fill-2); color: var(--u-muted); }
-  .sn-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--u-line); }
-  .sn-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--sn-navy); color: #fff; font-size: 12px; font-weight: 500; }
-  .sn-chip svg.i { font-size: 14px; }
-  .sn-res__row { display: grid; grid-template-columns: 32px 1fr auto; gap: 2px 12px; padding: 12px 16px; border-bottom: 1px solid var(--u-line); }
-  .sn-res__row.is-on { background: var(--sn-navy-1); }
-  .sn-res__row b { font-weight: 500; }
-  .sn-res__row .sn-list__pin { width: 32px; height: 32px; }
-  .sn-res__why { grid-column: 2 / -1; color: var(--u-muted); font-size: 12px; }
-  .sn-res__warn { grid-column: 2 / -1; color: var(--sn-part-t); font-size: 12px; }
-  .sn-sheet { padding: 20px 24px; display: grid; gap: 14px; align-content: start; font-size: 13px; color: var(--u-ink); }
-  .sn-sheet h4 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
-  .sn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .sn-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .sn-facts div { padding: 8px 10px; border-radius: 10px; background: var(--u-fill); }
-  .sn-facts dt { color: var(--u-muted); font-size: 11px; }
-  .sn-facts dd { margin: 0; font-weight: 500; }
-  .sn-sub { display: flex; justify-content: space-between; align-items: baseline; font-weight: 500; font-size: 14px; }
-  .sn-legend { display: flex; gap: 10px; color: var(--u-muted); font-size: 11px; font-weight: 400; }
-  .sn-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
-  .sn-picts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px; }
-  .sn-pict { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 10.5px; line-height: 1.25; color: var(--u-text-2); }
-  .sn-pict__c { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; border: 2px solid; }
-  .sn-pict__c > b { position: absolute; right: -4px; top: -4px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: #fff; font-weight: 500; }
-  .is-yes .sn-pict__c { color: var(--sn-yes); background: var(--sn-yes-bg); border-color: var(--sn-yes); } .is-yes b { background: var(--sn-yes); }
-  .is-part .sn-pict__c { color: var(--sn-part); background: var(--sn-part-bg); border-color: var(--sn-part); } .is-part b { background: var(--sn-part); }
-  .is-no .sn-pict__c { color: var(--sn-no); background: var(--sn-no-bg); border-color: var(--sn-no); } .is-no b { background: var(--sn-no); }
-  .is-unv .sn-pict__c { color: var(--sn-unv); background: var(--sn-unv-bg); border-color: var(--sn-unv); border-style: dashed; } .is-unv b { background: var(--sn-unv); }
-  .sn-conf { display: flex; align-items: center; gap: 10px; color: var(--u-muted); font-size: 12px; }
-  .sn-conf__bar { display: flex; gap: 3px; } .sn-conf__bar i { width: 22px; height: 6px; border-radius: 3px; background: var(--u-fill-3); } .sn-conf__bar i.on { background: var(--sn-yes); }
-  @media (max-width: 639px) { .sn-picts { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sn-sheet { padding: 16px; } .sn-picts > .sn-pict:nth-child(n+5), .sn-sheet > .sn-row:last-child { display: none; } }
-
-  /* pinned-chapters screens: one phone screen per step */
-  .sn-phone { width: min(300px, 100%); background: #fff; border: 1px solid var(--u-border); border-radius: 28px; box-shadow: var(--u-shadow); padding: 22px 20px; display: grid; gap: 14px; text-align: center; font-size: 13px; color: var(--u-ink); }
-  .sn-phone h4 { margin: 0; font-size: 18px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; }
-  .sn-phone .sn-big { font-size: 34px; font-weight: 500; color: var(--sn-yes); letter-spacing: -0.02em; }
-  .sn-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .sn-answers span { padding: 10px; border-radius: 12px; border: 1.5px solid var(--u-line-2); font-weight: 500; }
-  .sn-answers span.on { border-color: var(--sn-yes); background: var(--sn-yes-bg); color: var(--sn-yes); }
-  .sn-prog { height: 10px; border-radius: 5px; background: var(--u-fill-3); overflow: hidden; } .sn-prog i { display: block; height: 100%; width: 92%; background: #b7791f; }
-  .sn-q-ico { justify-self: center; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; color: var(--sn-navy); background: var(--sn-navy-1); }
-
-  /* features: small app pieces in the panels */
-  #groups .panel { --p-h: clamp(220px, calc(100svh - 560px), 340px); }
-  .sn-card { background: #fff; border: 1px solid var(--u-border); border-radius: 16px; box-shadow: var(--u-shadow); padding: 16px; display: grid; gap: 10px; font-size: 13px; color: var(--u-ink); }
-  .sn-card h4 { margin: 0; font-size: 15px; font-weight: 500; }
-  .sn-avatars { display: flex; align-items: center; } .sn-avatars i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; margin-left: -8px; display: grid; place-items: center; font-style: normal; color: #fff; font-size: 10px; font-weight: 500; }
-  .sn-avatars i:first-child { margin-left: 0; }
-  .sn-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .sn-filter .sn-pict__c { width: 44px; height: 44px; }
-  .sn-filter .off .sn-pict__c { color: var(--u-muted); background: #fff; border-color: var(--u-line-2); }
-  .sn-searchbar { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 16px; border-radius: 999px; background: #fff; border: 1px solid var(--u-border); box-shadow: var(--u-shadow-sm); color: var(--u-muted); font-size: 14px; }
-  .sn-searchbar .sp { flex: 1; text-align: left; }
-  .sn-mic { width: 32px; height: 32px; border-radius: 50%; background: var(--sn-no); color: #fff; display: grid; place-items: center; font-size: 17px; }
-  .sn-install { display: grid; place-items: center; min-height: 560px; padding: 32px; }
-  .sn-install .sn-phone { width: min(440px, 100%); padding: 40px 32px; gap: 18px; }
-  .sn-install .sn-phone h4 { font-size: 22px; }
-  .sn-install dl { display: grid; gap: 8px; margin: 0; text-align: left; } .sn-install dl div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--u-line); } .sn-install dt { color: var(--u-muted); } .sn-install dd { margin: 0; font-weight: 500; }
-  .sn-app-ico { justify-self: center; width: 64px; height: 64px; border-radius: 16px; background: #e4edf5; display: grid; place-items: center; }
-  .sn-app-ico .mark { width: 34px; height: 34px; background: #1e5c8d; }
-  @media (max-width: 1023px) { .sn-install { min-height: 480px; margin-top: var(--s-6); padding: 16px; } }
-  @media (max-width: 639px) { #groups .panel { --p-h: 176px; } }
-  .sn-h1-mark { width: .8em; height: .8em; vertical-align: -.06em; margin-inline-end: .25em; color: var(--action); background: var(--action); }
-  /* pinned-chapters at rest (phone, tablet, reduced motion): the section two screens, the three screens sharing them */
+  .sn-shot { display: block; height: auto; max-width: none; }
+  /* the app icon as the logo, and the welcome screen's row of sports in the hero pill */
+  .sn-logo { width: 32px; height: 32px; border-radius: 8px; flex: none; }
+  .sn-sports { display: inline-flex; gap: 4px; margin-right: 4px; }
+  .sn-sport { width: 22px; height: 22px; border-radius: 50%; background: #0b2a45; color: #fff; display: inline-grid; place-items: center; }
+  .sn-sport svg.i { width: 14px; height: 14px; fill: currentColor; }
+  .sn-sport:last-child { background: #d37325; }
+  /* hero: three phones on the lit frame, one per column from line to line, rising out of its foot */
+  .hero--centred .hero__window > .ly-piece.sn-trio { left: 0; right: 0; top: var(--s-6); bottom: 0; width: auto; transform: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sn-cell { display: flex; justify-content: center; align-items: flex-start; min-width: 0; overflow: hidden; }
+  .sn-trio .sn-shot { width: 236px; }
+  .sn-trio .is-main .sn-shot { width: 268px; }
+  @media (max-width: 1023px) { .sn-trio .sn-shot { width: 200px; } .sn-trio .is-main .sn-shot { width: 228px; } }
+  @media (max-width: 639px) { .hero--centred .hero__window > .ly-piece.sn-trio { grid-template-columns: minmax(0, 1fr); top: var(--s-4); } .sn-trio .sn-cell:not(.is-main) { display: none; } .sn-trio .is-main .sn-shot { width: 220px; } }
+  /* three whole phones, one lit panel each, on the grid's span-4 columns */
+  .sn-row3 { margin-top: var(--s-7); }
+  .sn-cell3 { display: flex; justify-content: center; align-items: center; height: min(560px, calc(100svh - 330px)); min-height: 380px; padding: var(--s-5); }
+  .sn-cell3 .sn-shot { height: 100%; width: auto; }
+  @media (min-width: 640px) and (max-width: 1023px) { .sn-row3 > .sn-cell3 { grid-column: span 4; } }
+  @media (max-width: 1023px) { .sn-cell3 { height: 440px; padding: var(--s-3); } .sn-cell3 .sn-shot { height: auto; width: 100%; max-height: 100%; object-fit: contain; } }
+  @media (max-width: 639px) { .sn-cell3 { height: 520px; } .sn-cell3 .sn-shot { height: 100%; width: auto; } .sn-row3 > .sn-cell3:not(.is-main) { display: none; } }
+  /* pinned-chapters: each step's phone, whole, in the lit frame */
+  .sn-fit { height: 100%; display: flex; justify-content: center; }
+  .sn-fit .sn-shot { height: 100%; width: auto; }
   #checkin:not(.is-live) { min-height: 200svh; }
   @media (max-width: 639px) { #checkin:not(.is-live) { min-height: 200lvh; } }
-  [data-moment="pinned-chapters"]:not(.is-live) .mo-pc__visual--lit { aspect-ratio: auto; height: clamp(200px, calc((200svh - 480px) / 3), 460px); padding: 12px; }
+  [data-moment="pinned-chapters"] .mo-pc__visual--lit { padding: 16px; }
+  [data-moment="pinned-chapters"]:not(.is-live) .mo-pc__visual--lit { aspect-ratio: auto; height: clamp(200px, calc((200svh - 480px) / 3), 460px); }
   @media (max-width: 639px) { [data-moment="pinned-chapters"]:not(.is-live) .mo-pc__visual--lit { height: clamp(220px, calc((200lvh - 860px) / 3), 320px); } }
-  [data-moment="pinned-chapters"]:not(.is-live) .sn-phone { padding: 14px 16px; gap: 8px; }
-  [data-moment="pinned-chapters"]:not(.is-live) .sn-phone .sn-big { font-size: 26px; }
-  [data-moment="pinned-chapters"]:not(.is-live) .sn-q-ico { width: 36px; height: 36px; font-size: 20px; }
-  [data-moment="pinned-chapters"]:not(.is-live) .sn-answers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  [data-moment="pinned-chapters"]:not(.is-live) .sn-answers span { padding: 6px 2px; }
+  /* features: each phone rises from the panel's foot, cut by it */
+  #groups .panel { --p-h: clamp(220px, calc(100svh - 560px), 340px); }
+  #groups .stage .sn-shot { width: 240px; }
+  @media (max-width: 639px) { #groups .panel { --p-h: 164px; } #groups .stage .sn-shot { width: 200px; } }
+  /* install: the welcome screen beside the answers */
+  .sn-install { display: flex; justify-content: center; align-items: center; height: 560px; padding: var(--s-5); }
+  .sn-install .sn-shot { height: 100%; width: auto; }
+  @media (max-width: 1023px) { .sn-install { height: 480px; margin-top: var(--s-6); } }
+  @media (max-width: 639px) { .sn-install { height: 710px; } .sn-install .sn-shot { height: auto; width: 100%; max-height: 100%; object-fit: contain; } }
 </style>
 </head>
 <body>
@@ -181,7 +96,7 @@
 <header class="nav nav--centre">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
-    <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>Sport Near Me</a>
+    <a class="nav__logo" href="#top"><img class="sn-logo" src="logo.svg" width="32" height="32" alt="">Sport Near Me</a>
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item"><a class="nav__link" href="#map">Map</a></div>
       <div class="nav__item"><a class="nav__link" href="#checkin">Check-in</a></div>
@@ -201,28 +116,16 @@
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
-        <a class="pill" href="#install"><span>Version 6 for Android</span><span class="muted">How to install it</span></a>
-        <h1 id="hero-h" aria-label="Sports venue map for Massachusetts">Sports venue map for Massachusetts</h1>
+        <a class="pill" href="#install"><span class="sn-sports"><span class="sn-sport" role="img" aria-label="Basketball"><svg class="i" aria-hidden="true"><use href="icons.svg#i-basketball"/></svg></span><span class="sn-sport" role="img" aria-label="Tennis"><svg class="i" aria-hidden="true"><use href="icons.svg#i-tennis"/></svg></span><span class="sn-sport" role="img" aria-label="Soccer"><svg class="i" aria-hidden="true"><use href="icons.svg#i-soccer"/></svg></span><span class="sn-sport" role="img" aria-label="Swimming"><svg class="i" aria-hidden="true"><use href="icons.svg#i-swim"/></svg></span><span class="sn-sport" role="img" aria-label="Adaptive sports"><svg class="i" aria-hidden="true"><use href="icons.svg#i-wheelchair"/></svg></span></span><span>Version 6 for Android</span><span class="muted">How to install it</span></a>
+        <h1 id="hero-h">Sports venue map for Massachusetts</h1>
         <p class="hero__lead">Ask for a court in one sentence. Sport Near Me ranks the Venues near you, shows today’s pick-up games and the access points players confirmed.</p>
         <div class="btn-row"><a class="btn btn--primary" href="https://expo.dev/artifacts/eas/OvBC7zrmuyI2RSUERIYJGC3CLEdtZoRfZCmtiseGRcM.apk">Download the APK</a><a class="btn btn--secondary" href="#iphone">Get it for iPhone</a></div>
       </div>
-      <div class="hero__window" data-fx="painterly-landscape" data-fx-seed="7" role="img" aria-label="Sport Near Me answering a search for a lit basketball court open after 8 PM near Back Bay">
-        <div class="ly-piece ui sn-win" aria-hidden="true">
-          <div class="sn-win__bar"><b>Sport Near Me</b><span class="sn-hide-sm">· Back Bay, Boston</span><span class="sp"></span><span>44 Venues within 3 mi</span></div>
-          <div class="sn-win__body">
-            <div class="sn-list">
-              <div class="sn-list__row is-on"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Riverside Park Courts</b><span class="sn-meta">0.4 mi</span><span class="sn-meta">Open · till 10 PM</span></div>
-              <div class="sn-list__row"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Tremont Corner Courts</b><span class="sn-meta">1.1 mi</span><span class="sn-meta">Open · till 9 PM</span></div>
-              <div class="sn-list__row"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Fens Courts</b><span class="sn-meta">1.6 mi</span><span class="sn-meta">Lighting not verified</span></div>
-              <div class="sn-list__row"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Bayside Courts</b><span class="sn-meta">2.3 mi</span><span class="sn-meta">Open · till 11 PM</span></div>
-            </div>
-            <div class="sn-ask" data-ly-steps="900">
-              <div class="sn-q">Lit basketball court open after 8 PM near Back Bay</div>
-              <div class="sn-tool" data-step><svg class="i"><use href="icons.svg#i-wand"/></svg>Ranking 44 Venues by lighting, hours and distance</div>
-              <div class="sn-ans" data-step><b>Riverside Park Courts</b>, 0.4 mi. Lit, open till 10 PM, route confirmed 3 days ago by 4 players. A pick-up game starts at 6:00 PM.</div>
-              <div class="sn-acts" data-step><span class="sn-btn sn-btn--p"><svg class="i"><use href="icons.svg#i-directions"/></svg>Directions</span><span class="sn-btn sn-btn--s">Join · 6 PM pick-up</span></div>
-            </div>
-          </div>
+      <div class="hero__window" data-fx="painterly-landscape" data-fx-seed="7">
+        <div class="ly-piece sn-trio">
+          <div class="sn-cell"><img class="sn-shot" src="img/ai-at-work-320.webp" srcset="img/ai-at-work-160.webp 160w, img/ai-at-work-320.webp 320w, img/ai-at-work.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="Sport Near Me reading the search “pickup bball tonite near northeastern, im a beginner” step by step" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s AI search at work"></div>
+          <div class="sn-cell is-main"><img class="sn-shot" src="img/map-320.webp" srcset="img/map-160.webp 160w, img/map-320.webp 320w, img/map.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="The Map with sport pins, filter chips and the Riverside Park Courts card: open till 10 PM, confirmed 3 days ago by 4 players" width="640" height="1251" fetchpriority="high" data-source="client" data-subject="the app’s Map screen"></div>
+          <div class="sn-cell"><img class="sn-shot" src="img/results-320.webp" srcset="img/results-160.webp 160w, img/results-320.webp 320w, img/results.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="Search results with what the AI understood and two pick-up games sorted by start time" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s search results"></div>
         </div>
       </div>
     </div></div>
@@ -232,44 +135,12 @@
     <div class="wrap">
       <div class="grid">
         <h2 class="span-5" id="map-h">Every Venue with its access checked</h2>
-        <p class="span-6 start-7 muted">Tap a pin to open the Venue sheet: hours, surface and 12 access points, each Yes, Partial, No or Unverified, with the day a player last confirmed it. <a class="link" href="#checkin">See how players confirm</a></p>
+        <p class="span-6 start-7 muted">Results are ranked for your access profile. The Venue sheet shows 12 access points, each Yes, Partial, No or Unverified, with who confirmed it and when. <a class="link" href="#checkin">See how players confirm</a></p>
       </div>
-      <div class="ui app fill" role="img" aria-label="Sport Near Me showing ranked basketball courts beside the Venue sheet of Riverside Park Courts with its 12 accessibility pictograms">
-        <div class="app__pane app__pane--list sn-res">
-          <div class="sn-res__head"><span class="sn-res__search"><svg class="i"><use href="icons.svg#i-search"/></svg>Lit court open after 8 PM</span></div>
-          <div class="sn-chips"><span class="sn-chip"><svg class="i"><use href="icons.svg#i-basketball"/></svg>Basketball</span><span class="sn-chip"><svg class="i"><use href="icons.svg#i-lighting"/></svg>Lit</span><span class="sn-chip"><svg class="i"><use href="icons.svg#i-clock"/></svg>Open after 8 PM</span><span class="sn-chip"><svg class="i"><use href="icons.svg#i-wheelchair"/></svg>Accessible</span></div>
-          <div class="sn-res__row is-on"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Riverside Park Courts</b><span class="sn-meta">0.4 mi</span><span class="sn-res__why">Lit · open till 10 PM · route confirmed 3 days ago</span></div>
-          <div class="sn-res__row"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Tremont Corner Courts</b><span class="sn-meta">1.1 mi</span><span class="sn-res__why">Lit · open till 9 PM · 2 hoops</span><span class="sn-res__warn">Restroom not verified</span></div>
-          <div class="sn-res__row"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Union Square Courts</b><span class="sn-meta">1.9 mi</span><span class="sn-res__why">Lit · open till 10 PM · free</span></div>
-          <div class="sn-res__row"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Bayside Courts</b><span class="sn-meta">2.3 mi</span><span class="sn-res__why">Lit · open till 11 PM · 4 hoops</span><span class="sn-res__warn">Surface partly usable</span></div>
-          <div class="sn-res__row"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Navy Yard Courts</b><span class="sn-meta">2.8 mi</span><span class="sn-res__why">Lit · open till 9 PM</span></div>
-          <div class="sn-res__row"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Central Square Courts</b><span class="sn-meta">2.9 mi</span><span class="sn-res__why">Open till 10 PM · lighting estimated</span></div>
-          <div class="sn-res__row"><span class="sn-list__pin"><svg class="i"><use href="icons.svg#i-basketball"/></svg></span><b>Pondside Courts</b><span class="sn-meta">3.0 mi</span><span class="sn-res__why">Lit · open till 9 PM</span></div>
-        </div>
-        <div class="app__pane app__pane--open">
-          <div class="sn-sheet">
-            <h4>Riverside Park Courts</h4>
-            <div class="sn-row"><span class="sn-pill">Basketball</span><span class="sn-pill">Free</span><span class="sn-pill">Public</span><span class="sn-pill sn-pill--open">Open · till 10 PM</span></div>
-            <dl class="sn-facts"><div><dt>Hours</dt><dd>6 AM to 10 PM</dd></div><div><dt>Surface</dt><dd>Asphalt</dd></div><div><dt>Hoops</dt><dd>2</dd></div></dl>
-            <div class="sn-sub">Accessibility<span class="sn-legend"><span><i style="background:#2f7a4d"></i>Yes</span><span><i style="background:#c96a1b"></i>Partial</span><span><i style="background:#a54536"></i>No</span><span><i style="background:#8a96a3"></i>Unverified</span></span></div>
-            <div class="sn-picts">
-              <div class="sn-pict is-yes"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-route"/></svg><b>✓</b></span>Accessible route</div>
-              <div class="sn-pict is-yes"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-entrance"/></svg><b>✓</b></span>Gate &amp; entrance</div>
-              <div class="sn-pict is-part"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-surface"/></svg><b>◐</b></span>Court surface</div>
-              <div class="sn-pict is-unv"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-restroom"/></svg><b>?</b></span>Accessible restroom</div>
-              <div class="sn-pict is-no"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-changing"/></svg><b>✕</b></span>Changing rooms</div>
-              <div class="sn-pict is-yes"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-parking"/></svg><b>✓</b></span>Accessible parking</div>
-              <div class="sn-pict is-part"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-seating"/></svg><b>◐</b></span>Seating space</div>
-              <div class="sn-pict is-yes"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-lighting"/></svg><b>✓</b></span>Lighting</div>
-              <div class="sn-pict is-unv"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-lowvision"/></svg><b>?</b></span>Low-vision aids</div>
-              <div class="sn-pict is-unv"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-deaf"/></svg><b>?</b></span>Deaf &amp; hard of hearing</div>
-              <div class="sn-pict is-yes"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-sensory"/></svg><b>✓</b></span>Quiet &amp; sensory</div>
-              <div class="sn-pict is-no"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-wheelchair"/></svg><b>✕</b></span>Adaptive equipment</div>
-            </div>
-            <div class="sn-conf"><span class="sn-conf__bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>Confirmed 3 days ago by 4 players</div>
-            <div class="sn-row"><span class="sn-btn sn-btn--p"><svg class="i"><use href="icons.svg#i-directions"/></svg>Directions</span><span class="sn-btn sn-btn--s"><svg class="i"><use href="icons.svg#i-speaker"/></svg>Read aloud</span><span class="sn-btn sn-btn--s">I played here</span></div>
-          </div>
-        </div>
+      <div class="grid sn-row3">
+        <div class="frame frame--lit span-4 sn-cell3"><img class="sn-shot" src="img/ranked-320.webp" srcset="img/ranked-160.webp 160w, img/ranked-320.webp 320w, img/ranked.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="Results for an outdoor lit tennis court, wheelchair accessible, ranked for the player’s access profile" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s ranked results"></div>
+        <div class="frame frame--lit span-4 sn-cell3 is-main"><img class="sn-shot" src="img/venue-320.webp" srcset="img/venue-160.webp 160w, img/venue-320.webp 320w, img/venue.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="The Riverside Park Courts Venue sheet with its 12 accessibility pictograms in four states and the I played here button" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s Venue sheet"></div>
+        <div class="frame frame--lit span-4 sn-cell3"><img class="sn-shot" src="img/detail-320.webp" srcset="img/detail-160.webp 160w, img/detail-320.webp 320w, img/detail.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="The playing surface detail: partial, with its sources, dates and a medium Confidence" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s access detail screen"></div>
       </div>
     </div>
   </section>
@@ -281,25 +152,18 @@
         <ol class="mo-pc__steps">
           <li class="mo-pc__step">
             <h3>I played here, on the Venue sheet</h3>
-            <p>You get 20 points, then up to three questions about the facts the app is least sure of at this Venue.</p>
-            <figure class="mo-pc__visual mo-pc__visual--lit"><div class="ui sn-phone" role="img" aria-label="The Check-in screen giving 20 points at Riverside Park Courts">
-              <span class="sn-meta">Riverside Park Courts</span><span class="sn-big">+20 points</span><h4>Thanks for checking in</h4><span class="sn-meta">3 quick questions, one tap each</span><span class="sn-btn sn-btn--p">Answer the questions</span>
-            </div></figure>
+            <p>One tap after your game gives you 20 points and opens up to three quick questions.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit"><div class="sn-fit"><img class="sn-shot" src="img/venue-320.webp" srcset="img/venue-160.webp 160w, img/venue-320.webp 320w, img/venue.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="The Venue sheet with the I played here button under the accessibility pictograms" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s Venue sheet"></div></figure>
           </li>
           <li class="mo-pc__step">
             <h3>Targeted questions in one tap</h3>
-            <p>“Was the lighting good enough to play in the evening?” Yes, Partly, No or Not sure. Each answer is worth 10 points.</p>
-            <figure class="mo-pc__visual mo-pc__visual--lit"><div class="ui sn-phone" role="img" aria-label="A Targeted question about the lighting with four answers, Yes selected">
-              <span class="sn-meta">Question 1 of 3</span><span class="sn-q-ico"><svg class="i"><use href="icons.svg#i-lighting"/></svg></span><h4>Was the lighting good enough to play in the evening?</h4>
-              <div class="sn-answers"><span class="on">Yes</span><span>Partly</span><span>No</span><span>Not sure</span></div>
-            </div></figure>
+            <p>“Was the lighting good enough after dark?” The app asks about the detail it is least sure of. Each answer is worth 10 points.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit"><div class="sn-fit"><img class="sn-shot" src="img/question-320.webp" srcset="img/question-160.webp 160w, img/question-320.webp 320w, img/question.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="The question “Was the lighting good enough after dark?” with four answers and +10 points" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s Targeted question"></div></figure>
           </li>
           <li class="mo-pc__step">
-            <h3>A $5 donation at 500 points</h3>
-            <p>Points turn into a $5 donation to an adaptive-sports charity. A sponsor pays it; nobody is paid in cash.</p>
-            <figure class="mo-pc__visual mo-pc__visual--lit"><div class="ui sn-phone" role="img" aria-label="The Give screen at 460 of 500 points">
-              <span class="sn-meta">Your points</span><span class="sn-big" style="color:#b7791f">460</span><div class="sn-prog"><i></i></div><span class="sn-meta">460 / 500 to your next $5</span><span class="sn-btn sn-btn--p"><svg class="i"><use href="icons.svg#i-heart"/></svg>Give $5</span>
-            </div></figure>
+            <h3>A missing Venue in one note</h3>
+            <p>Write what you know about a court that is not on the map. The AI turns it into access states that you check before sending.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit"><div class="sn-fit"><img class="sn-shot" src="img/add-place-320.webp" srcset="img/add-place-160.webp 160w, img/add-place-320.webp 320w, img/add-place.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="Adding Elm Street Pickleball Courts: the note becomes lighting, gate and restroom states to check" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s add a place screen"></div></figure>
           </li>
         </ol>
       </div>
@@ -311,56 +175,38 @@
     <div class="wrap">
       <div class="group">
         <div class="section-head">
-          <h2 id="groups-h">Games, filters and voice. <span class="muted">Beginners and adaptive sports welcome.</span></h2>
+          <h2 id="groups-h">Groups, profiles and honest results. <span class="muted">Beginners and adaptive sports welcome.</span></h2>
         </div>
         <div class="grid">
           <article class="card card--row card--open span-6">
             <h3>Groups at each Venue, today</h3>
-            <p>Groups are set by Venue and time, with places left and a level, so you know who you will play with.</p>
-            <div class="panel"><div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:calc(100% - 156px);--ay-sm:calc(100% - 140px)">
-              <div class="ui sn-card" role="img" aria-label="A Group card for pick-up basketball today at 6 PM with 7 of 10 going">
-                <h4>Pick-up basketball</h4><span class="sn-meta">Riverside Park Courts · 0.4 mi · Today · 6:00 PM</span>
-                <div class="sn-row"><span class="sn-avatars"><i style="background:#1e5c8d">AL</i><i style="background:#d37325">MK</i><i style="background:#2f7a4d">JR</i></span><span class="sn-meta">7/10 going</span></div>
-                <div class="sn-row"><span class="sn-pill sn-pill--open">Beginners welcome</span><span class="sn-pill">Open to all</span><span class="sn-btn sn-btn--p" style="margin-left:auto">Join</span></div>
-              </div>
+            <p>Pick-up games by place and time, with the level, the places left and adaptive games marked.</p>
+            <div class="panel"><div class="stage stage--fade-b"><div class="at-rise" style="--ax:max(24px, 50% - 120px);--ay:32px;--ay-sm:20px">
+              <img class="sn-shot" src="img/groups-320.webp" srcset="img/groups-160.webp 160w, img/groups-320.webp 320w, img/groups.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="Groups near you: pick-up basketball today at 6 PM, wheelchair basketball on Saturday, soccer 7v7 on the waitlist" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s Groups screen">
             </div></div></div>
           </article>
           <article class="card card--row card--open span-6">
-            <h3>Accessibility filters on the Map</h3>
-            <p>Pick the points that matter to you. A Venue passes only when players confirmed each one as Yes.</p>
-            <div class="panel"><div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:calc(100% - 156px);--ay-sm:calc(100% - 140px)">
-              <div class="ui sn-card" role="img" aria-label="The accessibility filters with route, entrance, restroom and parking chosen">
-                <h4>Accessibility filters</h4>
-                <div class="sn-filter">
-                  <div class="sn-pict is-yes"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-route"/></svg></span>Route</div>
-                  <div class="sn-pict is-yes"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-entrance"/></svg></span>Entrance</div>
-                  <div class="sn-pict is-yes"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-restroom"/></svg></span>Restroom</div>
-                  <div class="sn-pict off"><span class="sn-pict__c"><svg class="i"><use href="icons.svg#i-lighting"/></svg></span>Lighting</div>
-                </div>
-              </div>
+            <h3>Venue access on every Group page</h3>
+            <p>Before you join, the Group shows its Venue’s access too, down to one accessible changing stall.</p>
+            <div class="panel"><div class="stage stage--fade-b"><div class="at-rise" style="--ax:max(24px, 50% - 120px);--ay:32px;--ay-sm:20px">
+              <img class="sn-shot" src="img/group-page-320.webp" srcset="img/group-page-160.webp 160w, img/group-page-320.webp 320w, img/group-page.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="The wheelchair basketball Group page with its Venue’s access pictograms and a Join this game button" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s Group page">
             </div></div></div>
           </article>
         </div>
       </div>
       <div class="grid">
         <article class="card card--row card--open span-6">
-          <h3>Read aloud on every Venue sheet</h3>
-          <p>Read aloud says the Venue’s name and every access state with the phone’s own voice, estimated ones included.</p>
-          <div class="panel"><div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:calc(100% - 156px);--ay-sm:calc(100% - 140px)">
-            <div class="ui sn-card" role="img" aria-label="Read aloud speaking the accessibility summary of Riverside Park Courts">
-              <div class="sn-row"><span class="sn-btn sn-btn--p"><svg class="i"><use href="icons.svg#i-speaker"/></svg>Stop reading</span></div>
-              <span>“Riverside Park Courts. Accessible route: yes, confirmed 3 days ago. Accessible restroom: not verified.”</span>
-            </div>
+          <h3>An access profile that ranks every Venue</h3>
+          <p>Say what a Venue must have, like a step-free route. Set up in two minutes, it stays on your phone.</p>
+          <div class="panel"><div class="stage stage--fade-b"><div class="at-rise" style="--ax:max(24px, 50% - 120px);--ay:32px;--ay-sm:20px">
+            <img class="sn-shot" src="img/access-profile-320.webp" srcset="img/access-profile-160.webp 160w, img/access-profile-320.webp 320w, img/access-profile.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="Access profile step 2 of 3: wheelchair or sports chair chosen, must-haves smooth surface and step-free route" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s access profile setup">
           </div></div></div>
         </article>
         <article class="card card--row card--open span-6">
-          <h3>Voice search on the Map</h3>
-          <p>Tap the mic and say what you want. The recording is used for the words only, then deleted.</p>
-          <div class="panel"><div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:calc(100% - 156px);--ay-sm:calc(100% - 140px)">
-            <div class="ui sn-card" role="img" aria-label="The search bar listening to a spoken search">
-              <div class="sn-searchbar"><svg class="i"><use href="icons.svg#i-search"/></svg><span class="sp">Listening…</span><span class="sn-mic"><svg class="i"><use href="icons.svg#i-mic"/></svg></span></div>
-              <span class="sn-meta">“Tennis court near work with parking, tomorrow at 7”</span>
-            </div>
+          <h3>Unverified Venue access shown as unknown</h3>
+          <p>A pool lift nobody confirmed is shown as unknown, never as Yes, so you know what to check.</p>
+          <div class="panel"><div class="stage stage--fade-b"><div class="at-rise" style="--ax:max(24px, 50% - 120px);--ay:32px;--ay-sm:20px">
+            <img class="sn-shot" src="img/honest-results-320.webp" srcset="img/honest-results-160.webp 160w, img/honest-results-320.webp 320w, img/honest-results.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="Results for an indoor pool with a lift: one pool at 94 percent, the other with its lift shown as not verified" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s search results">
           </div></div></div>
         </article>
       </div>
@@ -375,16 +221,10 @@
           <div class="faq__item"><h3>How do I install the APK on Android?</h3><p>Download it on your phone, open the file and allow your browser to install apps when Android asks. A new version installs over the old one.</p></div>
           <div class="faq__item" id="iphone"><h3>Is there an iPhone app?</h3><p>Not on the App Store yet. iPhone testers on the team open the prototype in Expo Go; ask the team for the link.</p></div>
           <div class="faq__item"><h3>Where does the Venue data come from?</h3><p>The Venues are real Massachusetts places plus a few fictional ones. The players are fictional, and the access states are generated for testing until real players confirm them.</p></div>
-          <div class="faq__item"><h3>What is sent to the AI?</h3><p>Only your search sentence, and your voice when you tap the mic. Your profile and places stay on the phone.</p></div>
+          <div class="faq__item"><h3>What does Sport Near Me send to the AI?</h3><p>Only your search sentence, and your voice when you tap the mic. Your profile and places stay on the phone.</p></div>
         </div>
-        <div class="ui frame frame--split frame--lit span-6 start-7 sn-install" role="img" aria-label="The Android prompt asking to install Sport Near Me, with Install selected">
-          <div class="sn-phone">
-            <span class="sn-app-ico" aria-hidden="true"><span class="mark" data-mark="dots"></span></span>
-            <h4>Sport Near Me</h4>
-            <span class="sn-meta">Do you want to install this app?</span>
-            <dl><div><dt>Version</dt><dd>6</dd></div><div><dt>Size</dt><dd>120 MB</dd></div><div><dt>Needs</dt><dd>Android 7 or newer</dd></div></dl>
-            <div class="sn-row" style="justify-content:flex-end"><span class="sn-btn sn-btn--s">Cancel</span><span class="sn-btn sn-btn--p"><svg class="i"><use href="icons.svg#i-download"/></svg>Install</span></div>
-          </div>
+        <div class="frame frame--split frame--lit span-6 start-7 sn-install">
+          <img class="sn-shot" src="img/welcome-320.webp" srcset="img/welcome-160.webp 160w, img/welcome-320.webp 320w, img/welcome.webp 640w" sizes="(max-width: 639px) 220px, 270px" alt="The Sport Near Me welcome screen: every sport, every body, every place to play in Massachusetts, with a Get started button" width="640" height="1251" loading="lazy" data-source="client" data-subject="the app’s welcome screen">
         </div>
       </div>
     </div>
@@ -403,7 +243,7 @@
     <div class="closing__links">
       <div class="grid">
         <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>Sport Near Me</a>
+          <a class="nav__logo" href="#top"><img class="sn-logo" src="logo.svg" loading="lazy" width="32" height="32" alt="">Sport Near Me</a>
           <p class="footer__lede">A sports map for Massachusetts, built for the Terrains pour tous project.</p>
         </div>
         <div class="span-2 start-9 footer__col"><h3>App</h3><ul><li><a href="#map">Map</a></li><li><a href="#checkin">Check-in</a></li><li><a href="#groups">Groups</a></li></ul></div>
@@ -411,7 +251,6 @@
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 Terrains pour tous</span>
-        <span>Icons from Material Design Icons</span>
       </div>
     </div>
   </div>
