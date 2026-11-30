@@ -11,7 +11,7 @@ export function AffiliateCard({ offer, onPress }: Props) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Gear for ${offer.sportLabel}: ${offer.title}, ${offer.shop}. Affiliate link, Playable may earn a commission.`}
+      accessibilityLabel={`Gear for ${offer.sportLabel}: ${offer.title}, ${offer.shop}. Affiliate link, Sport Near Me may earn a commission.`}
       style={({ pressed }) => [styles.card, { opacity: pressed ? 0.85 : 1 }]}
     >
       <View style={styles.head}>
@@ -21,7 +21,7 @@ export function AffiliateCard({ offer, onPress }: Props) {
       <Text style={styles.title}>{offer.title}</Text>
       <Text style={styles.body}>{offer.body}</Text>
       <Text style={styles.shop}>{offer.shop}</Text>
-      <Text style={styles.disclosure}>Affiliate link: Playable may earn a commission</Text>
+      <Text style={styles.disclosure}>Affiliate link: Sport Near Me may earn a commission</Text>
     </Pressable>
   );
 }

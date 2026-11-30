@@ -8,7 +8,7 @@ describe("geocodeAddress", () => {
     await geocodeAddress("16 Stillman St, Boston", { fetch });
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent("16 Stillman St, Boston")}`);
-    expect(init.headers["User-Agent"]).toBe("PlayableDemoBot/1.0 (education project)");
+    expect(init.headers["User-Agent"]).toBe("SportNearMeDemoBot/1.0 (education project)");
   });
 
   it("returns numeric lat/lng from the first result", async () => {

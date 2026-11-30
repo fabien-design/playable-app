@@ -83,8 +83,8 @@ describe("inviteText", () => {
     expect(text.includes("6:00 PM")).toBe(true);
   });
 
-  it("ends with the Playable call to action", () => {
-    expect(text.endsWith("Find it on Playable.")).toBe(true);
+  it("ends with the Sport Near Me call to action", () => {
+    expect(text.endsWith("Find it on Sport Near Me.")).toBe(true);
   });
 
   it("contains no at sign", () => {

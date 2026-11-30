@@ -31,7 +31,7 @@ export function SharedSourcesAccordion({ sources }: { sources: readonly SharedSo
       </Pressable>
       {open ? (
         <View style={styles.body}>
-          <Text style={styles.caption}>Pages Playable already read, found by the team or shared by Players.</Text>
+          <Text style={styles.caption}>Pages Sport Near Me already read, found by the team or shared by Players.</Text>
           {sources.length === 0 ? (
             <Text style={styles.caption}>No shared sources yet.</Text>
           ) : (

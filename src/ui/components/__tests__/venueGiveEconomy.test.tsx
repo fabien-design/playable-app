@@ -94,7 +94,7 @@ describe("AffiliateCard", () => {
 
   it("shows the affiliate disclosure line", async () => {
     await render(<AffiliateCard offer={offer} onPress={() => {}} />);
-    expect(screen.queryByText("Affiliate link: Playable may earn a commission")).not.toBeNull();
+    expect(screen.queryByText("Affiliate link: Sport Near Me may earn a commission")).not.toBeNull();
   });
 
   it("calls onPress when pressed", async () => {

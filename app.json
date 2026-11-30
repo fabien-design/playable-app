@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Playable",
+    "name": "Sport Near Me",
     "slug": "playable",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -39,19 +39,19 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Playable uses the microphone only when you tap the mic to speak your search."
+          "microphonePermission": "Sport Near Me uses the microphone only when you tap the mic to speak your search."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Playable reads a photo you choose to extract Venue facts."
+          "photosPermission": "Sport Near Me reads a photo you choose to extract Venue facts."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Playable uses your location to show Venues near you and how far they are."
+          "locationWhenInUsePermission": "Sport Near Me uses your location to show Venues near you and how far they are."
         }
       ]
     ],

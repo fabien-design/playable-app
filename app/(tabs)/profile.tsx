@@ -156,7 +156,7 @@ export default function ProfileScreen() {
           <Text style={styles.h2} accessibilityRole="header">
             About
           </Text>
-          <Text style={styles.body}>Playable · Terrains pour tous. A smart sports map for Massachusetts: where to play, who to play with, and whether the Venue is really accessible.</Text>
+          <Text style={styles.body}>Sport Near Me · Terrains pour tous. A smart sports map for Massachusetts: where to play, who to play with, and whether the Venue is really accessible.</Text>
           <Text style={styles.small}>Demo data: fictional Venues, Players, charities and Sponsors. Real partners are still to be signed.</Text>
           <Text style={styles.small}>Map data © OpenStreetMap contributors will be credited here once real Venue data is used.</Text>
           <Text style={styles.small}>AI search: your sentence only, without personal data, is sent to Google Gemini.</Text>

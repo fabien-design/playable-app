@@ -13,7 +13,7 @@ export async function geocodeAddress(
   try {
     const res = await doFetch(
       `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(address)}`,
-      { headers: { "User-Agent": "PlayableDemoBot/1.0 (education project)" } },
+      { headers: { "User-Agent": "SportNearMeDemoBot/1.0 (education project)" } },
     );
     if (!res.ok) {
       console.log(`[GEO] "${address}" -> HTTP ${res.status}`);

@@ -1,4 +1,4 @@
-// Shared sources: the pages Playable already read (team or Players), from observations and events.
+// Shared sources: the pages Sport Near Me already read (team or Players), from observations and events.
 import { isNotNull } from "drizzle-orm";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useMemo } from "react";

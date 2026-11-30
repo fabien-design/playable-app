@@ -104,7 +104,7 @@ export default function GiveScreen() {
             <Text style={styles.body}>
               ${receipt.amountUsd} for {receiptCharity?.name ?? "the charity"}.
             </Text>
-            <Text style={styles.body}>Funded by {receipt.sponsorName}. Playable never pays out money to Players.</Text>
+            <Text style={styles.body}>Funded by {receipt.sponsorName}. Sport Near Me never pays out money to Players.</Text>
             <Button label="Close receipt" variant="secondary" onPress={() => setReceipt(null)} />
           </Card>
         ) : null}

@@ -144,7 +144,7 @@ export default function VenueSheetScreen() {
 
           <AffiliateCard
             offer={affiliate ? { sportLabel: isSportKey(affiliate.sport) ? getSport(affiliate.sport).label : affiliate.sport, shop: affiliate.shop, title: affiliate.title, body: affiliate.body } : null}
-            onPress={() => Alert.alert("Demo only", "This shop is fictional and there is no real link. In the real app, Playable may earn a commission on purchases.")}
+            onPress={() => Alert.alert("Demo only", "This shop is fictional and there is no real link. In the real app, Sport Near Me may earn a commission on purchases.")}
           />
 
           <View style={styles.buttons}>
@@ -214,7 +214,7 @@ export default function VenueSheetScreen() {
           <RoundButton
             icon="share-variant"
             label="Share Venue"
-            onPress={() => Share.share({ message: `${venue.name} on Playable (demo)` })}
+            onPress={() => Share.share({ message: `${venue.name} on Sport Near Me (demo)` })}
           />
         </View>
       </View>
