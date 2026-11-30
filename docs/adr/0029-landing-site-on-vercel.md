@@ -11,6 +11,8 @@ Date: 2026-11-30. Status: accepted. Builds on ADR-0027 (Android APK with EAS) an
 - Built with the taste-skill kit (`design-taste-frontend`); only the 18 kit files the page loads are kept in `site/assets`.
 - Visuals are the team's phone mock-ups (`Sport_Near_Me_Mockups.pdf`) exported to `site/img/` as WebP (160, 320 and 640 px wide); the logo and favicon are the app icon from `assets/brand/app-icon.svg`.
 
+- Live at https://sport-near-me.vercel.app/ (Vercel project `sport-near-me`), deployed from the PC with `npx vercel --cwd site --prod` until `main` holds `site/`.
+
 ## Consequences
 
 - The page says plainly that access states are generated for testing (CLAUDE.md: never present Unverified or demo states as accessible).
